@@ -169,8 +169,8 @@ const lastGoodRss = new Map<string, RssItem[]>();
 const lastGoodLeagues = new Map<string, { season: string; rows: StandingRow[] }>();
 const lastGoodRaiTv = new Map<number, TvProgramRow[]>();
 const lastGoodMediasetTv = new Map<number, TvProgramRow[]>();
-let lastGoodScoreboard: MatchRow[] = [];
-let lastGoodCoppaItalia: MatchRow[] = [];
+let lastGoodScoreboard: { recent: MatchRow[]; upcoming: MatchRow[]; next: MatchRow[] } = { recent: [], upcoming: [], next: [] };
+let lastGoodCoppaItalia: { recent: MatchRow[]; upcoming: MatchRow[]; next: MatchRow[] } = { recent: [], upcoming: [], next: [] };
 let lastGoodF1: { drivers: F1Row[]; constructors: F1Row[] } = { drivers: [], constructors: [] };
 let lastGoodNba: { east: NbaRow[]; west: NbaRow[] } = { east: [], west: [] };
 let lastGoodOnAir: OnAirRow[] = [];
@@ -588,39 +588,10 @@ async function fetchNbaStandingsDirect(): Promise<{ east: NbaRow[]; west: NbaRow
   }
 }
 
-async function fetchCoppaItaliaDirect(): Promise<MatchRow[]> {
-  try {
-    const res = await fetchWithTimeout('https://site.api.espn.com/apis/site/v2/sports/soccer/ita.coppa_italia/scoreboard', {}, 4500);
-    if (!res.ok) return lastGoodCoppaItalia;
-    const data = (await res.json()) as {
-      events?: Array<{
-        date?: string;
-        status?: { type?: { state?: string; shortDetail?: string } };
-        competitions?: Array<{
-          competitors?: Array<{ homeAway?: string; score?: string; team?: { shortDisplayName?: string; name?: string } }>;
-        }>;
-      }>;
-    };
-    const rows = (data.events || []).map((ev) => {
-      const comps = ev.competitions?.[0]?.competitors || [];
-      const home = comps.find((c) => c.homeAway === 'home') || comps[0];
-      const away = comps.find((c) => c.homeAway === 'away') || comps[1];
-      const state = ev.status?.type?.state || 'pre';
-      const isLiveOrFinal = state === 'in' || state === 'post';
-      return {
-        dateLabel: formatItalianMatchDate(ev.date || ''),
-        home: cleanTeamName(home?.team?.shortDisplayName || home?.team?.name || 'Casa'),
-        away: cleanTeamName(away?.team?.shortDisplayName || away?.team?.name || 'Ospite'),
-        score: isLiveOrFinal ? `${home?.score ?? 0}-${away?.score ?? 0}` : 'vs',
-        status: state === 'post' ? 'Finale' : state === 'in' ? ev.status?.type?.shortDetail || 'In corso' : formatItalianMatchDate(ev.date || ''),
-        isLiveOrFinal,
-      };
-    });
-    if (rows.length > 0) lastGoodCoppaItalia = rows;
-    return rows;
-  } catch {
-    return lastGoodCoppaItalia;
-  }
+async function fetchCoppaItaliaDirect(nowDate: Date) {
+  const res = await fetchSoccerMatchdaysDirect('ita.coppa_italia', nowDate, lastGoodCoppaItalia);
+  if (res.recent.length > 0 || res.upcoming.length > 0) lastGoodCoppaItalia = res;
+  return res;
 }
 
 async function fetchCurrenciesDirect(): Promise<{ date: string; rates: CurrencyRow[] }> {
@@ -744,43 +715,155 @@ async function fetchSoccerStandingsDirect(slug: string): Promise<{ season: strin
   }
 }
 
-async function fetchSoccerScoreboardDirect(slug: string): Promise<MatchRow[]> {
-  try {
-    const res = await fetchWithTimeout(
-      `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard`,
-      {},
-      4500
-    );
-    if (!res.ok) return lastGoodScoreboard;
-    const data = (await res.json()) as {
-      events?: Array<{
-        date?: string;
-        status?: { type?: { state?: string; shortDetail?: string } };
-        competitions?: Array<{
-          competitors?: Array<{ homeAway?: string; score?: string; team?: { shortDisplayName?: string; name?: string } }>;
-        }>;
-      }>;
+interface EspnScoreboardResponse {
+  leagues?: Array<{ calendar?: Array<string | { startDate?: string }> }>;
+  events?: Array<{
+    id?: string;
+    date?: string;
+    status?: { type?: { state?: string; shortDetail?: string } };
+    competitions?: Array<{
+      competitors?: Array<{ homeAway?: string; score?: string; team?: { shortDisplayName?: string; name?: string } }>;
+    }>;
+  }>;
+}
+
+interface SoccerRounds {
+  recent: MatchRow[];
+  upcoming: MatchRow[];
+  next: MatchRow[];
+}
+
+function parseEspnEvents(events: EspnScoreboardResponse['events']): Array<MatchRow & { id: string; ts: number }> {
+  return (events || []).map((ev) => {
+    const comps = ev.competitions?.[0]?.competitors || [];
+    const home = comps.find((c) => c.homeAway === 'home') || comps[0];
+    const away = comps.find((c) => c.homeAway === 'away') || comps[1];
+    const state = ev.status?.type?.state || 'pre';
+    const isLiveOrFinal = state === 'in' || state === 'post';
+    const rawDate = ev.date || '';
+    const ts = new Date(rawDate).getTime() || 0;
+    return {
+      id: ev.id || `${home?.team?.name || ''}-${away?.team?.name || ''}-${rawDate}`,
+      ts,
+      dateLabel: formatItalianMatchDate(rawDate),
+      home: cleanTeamName(home?.team?.shortDisplayName || home?.team?.name || 'Casa'),
+      away: cleanTeamName(away?.team?.shortDisplayName || away?.team?.name || 'Ospite'),
+      score: isLiveOrFinal ? `${home?.score ?? 0}-${away?.score ?? 0}` : 'vs',
+      status: state === 'post' ? 'Finale' : state === 'in' ? ev.status?.type?.shortDetail || 'In corso' : formatItalianMatchDate(rawDate),
+      isLiveOrFinal,
     };
-    const rows = (data.events || []).map((ev) => {
-      const comps = ev.competitions?.[0]?.competitors || [];
-      const home = comps.find((c) => c.homeAway === 'home') || comps[0];
-      const away = comps.find((c) => c.homeAway === 'away') || comps[1];
-      const state = ev.status?.type?.state || 'pre';
-      const isLiveOrFinal = state === 'in' || state === 'post';
-      return {
-        dateLabel: formatItalianMatchDate(ev.date || ''),
-        home: cleanTeamName(home?.team?.shortDisplayName || home?.team?.name || 'Casa'),
-        away: cleanTeamName(away?.team?.shortDisplayName || away?.team?.name || 'Ospite'),
-        score: isLiveOrFinal ? `${home?.score ?? 0}-${away?.score ?? 0}` : 'vs',
-        status: state === 'post' ? 'Finale' : state === 'in' ? ev.status?.type?.shortDetail || 'In corso' : formatItalianMatchDate(ev.date || ''),
-        isLiveOrFinal,
-      };
-    });
-    if (rows.length > 0) lastGoodScoreboard = rows;
-    return rows;
-  } catch {
-    return lastGoodScoreboard;
+  });
+}
+
+function clusterCalendarDates(calendar: Array<string | { startDate?: string }> | undefined): string[][] {
+  const days = Array.from(
+    new Set(
+      (calendar || [])
+        .map((item) => (typeof item === 'string' ? item : item?.startDate || ''))
+        .map((s) => s.slice(0, 10))
+        .filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s))
+    )
+  ).sort();
+  const clusters: string[][] = [];
+  for (const day of days) {
+    const prevCluster = clusters[clusters.length - 1];
+    if (!prevCluster) {
+      clusters.push([day]);
+      continue;
+    }
+    const prevMs = Date.parse(`${prevCluster[prevCluster.length - 1]}T12:00:00Z`);
+    const curMs = Date.parse(`${day}T12:00:00Z`);
+    if ((curMs - prevMs) / 86400000 <= 1) prevCluster.push(day);
+    else clusters.push([day]);
   }
+  return clusters;
+}
+
+function dedupeSortMatches(list: Array<MatchRow & { id: string; ts: number }>): MatchRow[] {
+  const map = new Map<string, MatchRow & { id: string; ts: number }>();
+  for (const m of list) map.set(m.id, m);
+  return Array.from(map.values())
+    .sort((a, b) => a.ts - b.ts)
+    .map(({ dateLabel, home, away, score, status, isLiveOrFinal }) => ({ dateLabel, home, away, score, status, isLiveOrFinal }));
+}
+
+async function fetchSoccerMatchdaysDirect(slug: string, nowDate: Date, fallback: SoccerRounds): Promise<SoccerRounds> {
+  try {
+    const res = await fetchWithTimeout(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard`, {}, 4500);
+    if (!res.ok) return fallback;
+    const data = (await res.json()) as EspnScoreboardResponse;
+    const baseEvents = parseEspnEvents(data.events);
+    const clusters = clusterCalendarDates(data.leagues?.[0]?.calendar);
+    if (clusters.length === 0) {
+      const base = dedupeSortMatches(baseEvents);
+      return { recent: base.filter((m) => m.isLiveOrFinal), upcoming: base.filter((m) => !m.isLiveOrFinal), next: [] };
+    }
+    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(nowDate);
+    let recentIdx = -1;
+    let upcomingIdx = -1;
+    for (let i = 0; i < clusters.length; i++) {
+      const first = clusters[i][0];
+      const last = clusters[i][clusters[i].length - 1];
+      if (last < todayStr) recentIdx = i;
+      else if (first <= todayStr && todayStr <= last) {
+        recentIdx = i;
+        upcomingIdx = i;
+        break;
+      } else if (upcomingIdx === -1) {
+        upcomingIdx = i;
+        break;
+      }
+    }
+    const nextIdx = upcomingIdx >= 0 && upcomingIdx + 1 < clusters.length ? upcomingIdx + 1 : -1;
+    const neededDates = new Set<string>();
+    for (const idx of [recentIdx, upcomingIdx, nextIdx]) {
+      if (idx >= 0 && clusters[idx]) clusters[idx].slice(0, 5).forEach((d) => neededDates.add(d));
+    }
+    const byDate = new Map<string, Array<MatchRow & { id: string; ts: number }>>();
+    for (const ev of baseEvents) {
+      const key = new Date(ev.ts).toISOString().slice(0, 10);
+      if (!byDate.has(key)) byDate.set(key, []);
+      byDate.get(key)!.push(ev);
+    }
+    const toFetch = Array.from(neededDates).filter((d) => !byDate.has(d));
+    await Promise.all(
+      toFetch.map(async (d) => {
+        try {
+          const r = await fetchWithTimeout(
+            `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${d.replace(/-/g, '')}`,
+            {},
+            4500
+          );
+          if (r.ok) {
+            const dj = (await r.json()) as EspnScoreboardResponse;
+            byDate.set(d, parseEspnEvents(dj.events));
+          }
+        } catch {
+          // ignore single day failure
+        }
+      })
+    );
+    const gather = (idx: number) => {
+      if (idx < 0 || !clusters[idx]) return [];
+      const acc: Array<MatchRow & { id: string; ts: number }> = [];
+      for (const d of clusters[idx]) {
+        const list = byDate.get(d);
+        if (list) acc.push(...list);
+      }
+      return dedupeSortMatches(acc);
+    };
+    const result: SoccerRounds = { recent: gather(recentIdx), upcoming: gather(upcomingIdx), next: gather(nextIdx) };
+    if (result.recent.length === 0 && result.upcoming.length === 0) result.upcoming = dedupeSortMatches(baseEvents);
+    return result;
+  } catch {
+    return fallback;
+  }
+}
+
+async function fetchSoccerScoreboardDirect(slug: string, nowDate: Date) {
+  const res = await fetchSoccerMatchdaysDirect(slug, nowDate, lastGoodScoreboard);
+  if (res.recent.length > 0 || res.upcoming.length > 0) lastGoodScoreboard = res;
+  return res;
 }
 
 async function fetchRaiOnAirDirect(): Promise<OnAirRow[]> {
@@ -1174,17 +1257,46 @@ function assemblePayload(): TelevideoPayload {
     );
   }
 
-  if (lastGoodScoreboard.length > 0) {
-    pages.push(
-      makePage(202, 'Serie A · Risultati', 'Calcio', 'green', 'ESPN / Serie A', [
-        { number: 1, total: 1, heading: 'Giornata', blocks: [{ type: 'kicker', text: 'Serie A · Pagina 202' }, { type: 'headline', text: 'Risultati e partite della giornata', size: 'md' }, { type: 'data-table', headers: ['Incontro', 'Stato / Data', 'Ris.'], rows: lastGoodScoreboard.map((m) => ({ col1: `${m.home} - ${m.away}`, col2: m.status, col3: m.score, highlight: m.isLiveOrFinal })) }] },
-      ], SPORT_SHORTCUTS)
-    );
-    pages.push(
-      makePage(204, 'Serie A · Calendario', 'Calcio', 'green', 'ESPN / Serie A', [
-        { number: 1, total: 1, heading: 'Prossime gare', blocks: [{ type: 'kicker', text: 'Serie A · Orari italiani' }, { type: 'headline', text: 'Prossime partite in programma', size: 'md' }, { type: 'data-table', headers: ['Partita', 'Data / Ora', 'Esito'], rows: lastGoodScoreboard.map((m) => ({ col1: `${m.home} - ${m.away}`, col2: m.dateLabel, col3: m.isLiveOrFinal ? m.score : 'Prog.', highlight: m.isLiveOrFinal })) }] },
-      ], SPORT_SHORTCUTS)
-    );
+  if (lastGoodScoreboard.recent.length > 0 || lastGoodScoreboard.upcoming.length > 0) {
+    const resSubs: TeletextSubpage[] = [];
+    if (lastGoodScoreboard.recent.length > 0) {
+      resSubs.push({
+        number: 1,
+        total: 2,
+        heading: 'Ultimi risultati',
+        blocks: [{ type: 'kicker', text: 'Serie A · Ultima giornata giocata' }, { type: 'headline', text: 'Risultati completi della giornata', size: 'md' }, { type: 'data-table', headers: ['Incontro', 'Stato / Data', 'Ris.'], rows: lastGoodScoreboard.recent.map((m) => ({ col1: `${m.home} - ${m.away}`, col2: m.status, col3: m.score, highlight: m.isLiveOrFinal })) }],
+      });
+    }
+    if (lastGoodScoreboard.upcoming.length > 0) {
+      resSubs.push({
+        number: resSubs.length + 1,
+        total: 2,
+        heading: 'Prossima giornata',
+        blocks: [{ type: 'kicker', text: 'Serie A · Prossimo turno completo' }, { type: 'headline', text: `Tutte le ${lastGoodScoreboard.upcoming.length} partite in programma`, size: 'md' }, { type: 'data-table', headers: ['Incontro', 'Data / Ora', 'Ris.'], rows: lastGoodScoreboard.upcoming.map((m) => ({ col1: `${m.home} - ${m.away}`, col2: m.status, col3: m.score, highlight: m.isLiveOrFinal })) }],
+      });
+    }
+    resSubs.forEach((s, i) => { s.number = i + 1; s.total = resSubs.length; });
+    pages.push(makePage(202, 'Serie A · Risultati', 'Calcio', 'green', 'ESPN / Serie A', resSubs, SPORT_SHORTCUTS));
+
+    const calSubs: TeletextSubpage[] = [];
+    if (lastGoodScoreboard.upcoming.length > 0) {
+      calSubs.push({
+        number: 1,
+        total: lastGoodScoreboard.next.length > 0 ? 2 : 1,
+        heading: 'Prossimo turno',
+        blocks: [{ type: 'kicker', text: 'Serie A · Orari italiani' }, { type: 'headline', text: `Prossima giornata (${lastGoodScoreboard.upcoming.length} partite)`, size: 'md' }, { type: 'data-table', headers: ['Partita', 'Data / Ora', 'Esito'], rows: lastGoodScoreboard.upcoming.map((m) => ({ col1: `${m.home} - ${m.away}`, col2: m.dateLabel, col3: m.isLiveOrFinal ? m.score : 'Prog.', highlight: m.isLiveOrFinal })) }],
+      });
+    }
+    if (lastGoodScoreboard.next.length > 0) {
+      calSubs.push({
+        number: calSubs.length + 1,
+        total: calSubs.length + 1,
+        heading: 'Turno successivo',
+        blocks: [{ type: 'kicker', text: 'Serie A · Turno successivo' }, { type: 'headline', text: `Prossime gare (${lastGoodScoreboard.next.length} partite)`, size: 'md' }, { type: 'data-table', headers: ['Partita', 'Data / Ora', 'Esito'], rows: lastGoodScoreboard.next.map((m) => ({ col1: `${m.home} - ${m.away}`, col2: m.dateLabel, col3: m.isLiveOrFinal ? m.score : 'Prog.', highlight: m.isLiveOrFinal })) }],
+      });
+    }
+    calSubs.forEach((s, i) => { s.number = i + 1; s.total = calSubs.length; });
+    if (calSubs.length > 0) pages.push(makePage(204, 'Serie A · Calendario', 'Calcio', 'green', 'ESPN / Serie A', calSubs, SPORT_SHORTCUTS));
   }
 
   for (const def of SOCCER_LEAGUES) {
@@ -1205,10 +1317,18 @@ function assemblePayload(): TelevideoPayload {
     );
   }
 
-  if (lastGoodCoppaItalia.length > 0) {
+  const coppaRows = [...lastGoodCoppaItalia.recent, ...lastGoodCoppaItalia.upcoming];
+  if (coppaRows.length > 0) {
+    const seen = new Set<string>();
+    const uniqueCoppa = coppaRows.filter((m) => {
+      const k = `${m.home}-${m.away}-${m.dateLabel}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
     pages.push(
       makePage(209, 'Coppa Italia', 'Calcio', 'green', 'ESPN / Coppa Italia', [
-        { number: 1, total: 1, heading: 'Coppa Italia', blocks: [{ type: 'kicker', text: 'Coppa Italia · Pagina 209' }, { type: 'headline', text: 'Risultati e incontri di Coppa Italia', size: 'md' }, { type: 'data-table', headers: ['Incontro', 'Stato / Data', 'Ris.'], rows: lastGoodCoppaItalia.map((m) => ({ col1: `${m.home} - ${m.away}`, col2: m.status, col3: m.score, highlight: m.isLiveOrFinal })) }] },
+        { number: 1, total: 1, heading: 'Coppa Italia', blocks: [{ type: 'kicker', text: 'Coppa Italia · Pagina 209' }, { type: 'headline', text: 'Risultati e incontri di Coppa Italia', size: 'md' }, { type: 'data-table', headers: ['Incontro', 'Stato / Data', 'Ris.'], rows: uniqueCoppa.map((m) => ({ col1: `${m.home} - ${m.away}`, col2: m.status, col3: m.score, highlight: m.isLiveOrFinal })) }] },
       ], SPORT_SHORTCUTS)
     );
   }
@@ -1389,8 +1509,8 @@ export async function buildClientLivePayload(
     fetchAirQualityDirect(),
     fetchCurrenciesDirect(),
     fetchCryptoDirect(),
-    fetchSoccerScoreboardDirect('ita.1'),
-    fetchCoppaItaliaDirect(),
+    fetchSoccerScoreboardDirect('ita.1', now),
+    fetchCoppaItaliaDirect(now),
     fetchSoccerStandingsDirect('ita.1'),
     fetchSoccerStandingsDirect('ita.2'),
     fetchSoccerStandingsDirect('uefa.champions'),
