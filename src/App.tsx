@@ -27,7 +27,7 @@ import {
   TeletextTheme,
   TelevideoPayload,
 } from './types/televideo';
-import { buildClientLivePayload } from './utils/clientLiveFeed';
+import { buildClientLivePayload, isNativeCapacitorApp } from './utils/clientLiveFeed';
 import { downloadPagePdf, downloadPagePng } from './utils/exportPage';
 
 const PREFS_KEY = 'ray-d-televideo-prefs-v1';
@@ -110,6 +110,7 @@ export default function App() {
   const [backendMode, setBackendMode] = useState<'unknown' | 'server' | 'client'>('unknown');
   const backendModeRef = useRef<'unknown' | 'server' | 'client'>('unknown');
   backendModeRef.current = backendMode;
+  const fetchingRef = useRef(false);
 
   const [currentPageNum, setCurrentPageNum] = useState(100);
   const currentPageNumRef = useRef(100);
@@ -244,14 +245,28 @@ export default function App() {
   const isBookmarked = bookmarks.includes(currentPage.number);
 
   const applyIncomingPayload = useCallback(
-    (payload: TelevideoPayload, options?: { announceIfChanged?: boolean; forceToast?: boolean }) => {
+    (
+      payload: TelevideoPayload,
+      options?: { announceIfChanged?: boolean; forceToast?: boolean; merge?: boolean }
+    ) => {
       if (!payload.pages || payload.pages.length === 0) return;
 
       const prevSig = lastSignatureRef.current;
       const nextSig = payload.signature || '';
       const changed = Boolean(prevSig && nextSig && prevSig !== nextSig);
 
-      setLivePages(payload.pages);
+      setLivePages((prev) => {
+        const nextPages = options?.merge ? mergePages(prev, payload.pages) : payload.pages;
+        try {
+          window.localStorage.setItem(
+            CACHE_KEY,
+            JSON.stringify({ ...payload, pages: nextPages })
+          );
+        } catch {
+          // ignore quota issues
+        }
+        return nextPages;
+      });
       setLiveSources(payload.liveSources || []);
       setLastUpdatedLabel(payload.editionLabel || '');
       if (nextSig) {
@@ -264,12 +279,6 @@ export default function App() {
         if (!updatedCurrent) return curr;
         return curr < updatedCurrent.subpages.length ? curr : 0;
       });
-
-      try {
-        window.localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
-      } catch {
-        // ignore quota issues
-      }
 
       if (options?.forceToast) {
         notify('Notizie e dati aggiornati');
@@ -286,16 +295,20 @@ export default function App() {
 
   const fetchLive = useCallback(
     async (force = false) => {
+      if (fetchingRef.current && !force) return;
+      fetchingRef.current = true;
       if (force) {
         setRefreshing(true);
       } else {
         setLoading(true);
       }
       const isStaticEnv =
-        typeof window !== 'undefined' &&
-        (window.location.protocol === 'file:' ||
-          window.location.protocol === 'capacitor:' ||
-          window.location.hostname.endsWith('.github.io'));
+        isNativeCapacitorApp() ||
+        (typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io'));
+
+      const applyPartial = (partial: TelevideoPayload) => {
+        applyIncomingPayload(partial, { announceIfChanged: false, merge: true });
+      };
 
       try {
         if (!isStaticEnv && backendModeRef.current !== 'client') {
@@ -312,20 +325,28 @@ export default function App() {
             }
           }
         }
-        // Static hosting fallback (GitHub Pages / Android APK / no Express server)
+        // Static hosting / Android APK mode (CapacitorHttp direct RSS + progressive waves)
         setBackendMode('client');
-        const clientPayload = await buildClientLivePayload();
+        const clientPayload = await buildClientLivePayload(applyPartial);
         if (clientPayload.pages.length > 0) {
-          applyIncomingPayload(clientPayload, { forceToast: force, announceIfChanged: !force });
+          applyIncomingPayload(clientPayload, {
+            forceToast: force,
+            announceIfChanged: !force,
+            merge: true,
+          });
         } else if (force) {
           notify('Nessun feed live raggiungibile al momento');
         }
       } catch {
         try {
           setBackendMode('client');
-          const clientPayload = await buildClientLivePayload();
+          const clientPayload = await buildClientLivePayload(applyPartial);
           if (clientPayload.pages.length > 0) {
-            applyIncomingPayload(clientPayload, { forceToast: force, announceIfChanged: !force });
+            applyIncomingPayload(clientPayload, {
+              forceToast: force,
+              announceIfChanged: !force,
+              merge: true,
+            });
           } else if (force) {
             notify('Modalità offline: dati salvati mantenuti');
           }
@@ -335,6 +356,7 @@ export default function App() {
           }
         }
       } finally {
+        fetchingRef.current = false;
         setLoading(false);
         setRefreshing(false);
       }

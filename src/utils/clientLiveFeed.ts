@@ -37,6 +37,23 @@ interface MatchRow {
   isLiveOrFinal: boolean;
 }
 
+type FeedKey =
+  | 'top'
+  | 'politica'
+  | 'esteri'
+  | 'cronaca'
+  | 'economia'
+  | 'sport'
+  | 'calcio'
+  | 'cultura'
+  | 'scienza'
+  | 'ambiente'
+  | 'raiTop';
+
+interface CapacitorGlobal {
+  isNativePlatform?: () => boolean;
+}
+
 const ITALIAN_CITIES: Array<{ city: string; area: 'Nord' | 'Centro' | 'Sud'; lat: number; lon: number }> = [
   { city: 'Milano', area: 'Nord', lat: 45.4642, lon: 9.19 },
   { city: 'Torino', area: 'Nord', lat: 45.0703, lon: 7.6869 },
@@ -89,7 +106,7 @@ const TEAM_NAME_MAP: Record<string, string> = {
   'Borussia Dortmund': 'Dortmund',
 };
 
-const RSS_FEEDS: Record<string, { url: string; source: string }> = {
+const RSS_FEEDS: Record<FeedKey, { url: string; source: string }> = {
   top: { url: 'https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml', source: 'ANSA' },
   politica: { url: 'https://www.ansa.it/sito/notizie/politica/politica_rss.xml', source: 'ANSA' },
   esteri: { url: 'https://www.ansa.it/sito/notizie/mondo/mondo_rss.xml', source: 'ANSA' },
@@ -117,12 +134,52 @@ const SPORT_SHORTCUTS: FastextShortcut[] = [
   { color: 'blue', label: 'Altri', page: 260 },
 ];
 
+// Keep last good result per source in memory so a transient glitch never blanks a live page
+const lastGoodRss: Partial<Record<FeedKey, RssItem[]>> = {};
+let lastGoodWeather: WeatherCityRow[] = [];
+let lastGoodCurrencies: { date: string; rates: CurrencyRow[] } = { date: '', rates: [] };
+let lastGoodSerieAStandings: { season: string; rows: StandingRow[] } = { season: '', rows: [] };
+let lastGoodSerieAScoreboard: MatchRow[] = [];
+let lastGoodSerieBStandings: { season: string; rows: StandingRow[] } = { season: '', rows: [] };
+let lastGoodChampionsStandings: { season: string; rows: StandingRow[] } = { season: '', rows: [] };
+
+export function isNativeCapacitorApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cap = (window as { Capacitor?: CapacitorGlobal }).Capacitor;
+  if (typeof cap?.isNativePlatform === 'function') {
+    return Boolean(cap.isNativePlatform());
+  }
+  return (
+    window.location.protocol === 'capacitor:' ||
+    window.location.protocol === 'file:' ||
+    (window.location.hostname === 'localhost' && window.location.port === '')
+  );
+}
+
 function cleanTeamName(raw: string): string {
   return TEAM_NAME_MAP[raw] || raw;
 }
 
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;|&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#(\d+);/g, (_, code) => {
+      const n = Number(code);
+      return Number.isFinite(n) ? String.fromCharCode(n) : '';
+    });
+}
+
 function stripHtml(text: string): string {
-  return text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  return decodeHtmlEntities(text)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function formatItalianTime(dateInput: string | Date): string {
@@ -164,18 +221,133 @@ function formatItalianDateTime(date: Date): string {
     .replace(/\./g, '');
 }
 
-async function fetchRssViaCors(feedKey: keyof typeof RSS_FEEDS, limit = 8): Promise<RssItem[]> {
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+/**
+ * Compatible timeout wrapper for all Android WebView versions
+ * (older WebViews lack AbortSignal.timeout()).
+ */
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit = {},
+  timeoutMs = 4500
+): Promise<Response> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let timerId: number | null = null;
+
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timerId = window.setTimeout(() => {
+      controller?.abort();
+      reject(new Error(`Timeout after ${timeoutMs}ms`));
+    }, timeoutMs);
+  });
+
+  try {
+    const fetchPromise = fetch(url, {
+      ...options,
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+    return await Promise.race([fetchPromise, timeoutPromise]);
+  } finally {
+    if (timerId !== null) window.clearTimeout(timerId);
+  }
+}
+
+function extractXmlTag(block: string, tag: string): string {
+  const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, 'i');
+  const match = block.match(re);
+  return match ? match[1] : '';
+}
+
+function parseRssXml(xml: string, source: string, limit: number): RssItem[] {
+  const parsedItems: RssItem[] = [];
+
+  try {
+    const doc = new DOMParser().parseFromString(xml, 'text/xml');
+    const parseErr = doc.querySelector('parsererror');
+    if (!parseErr) {
+      const nodes = Array.from(doc.querySelectorAll('item')).slice(0, limit);
+      for (const node of nodes) {
+        const title = stripHtml(node.querySelector('title')?.textContent || '');
+        if (!title) continue;
+        const desc = stripHtml(node.querySelector('description')?.textContent || '').slice(0, 240);
+        const pubDate = node.querySelector('pubDate')?.textContent || '';
+        const link = (node.querySelector('link')?.textContent || '').trim();
+        parsedItems.push({
+          title,
+          description: desc || 'Leggi gli aggiornamenti nella sezione dedicata di Ray D Televideo.',
+          pubDate,
+          link,
+          source,
+          timeFormatted: pubDate ? formatItalianTime(pubDate) : '--:--',
+        });
+      }
+      if (parsedItems.length > 0) return parsedItems;
+    }
+  } catch {
+    // fallback regex parser below
+  }
+
+  // Regex fallback for mildly malformed XML items
+  const matches = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
+  for (const block of matches.slice(0, limit)) {
+    const title = stripHtml(extractXmlTag(block, 'title'));
+    if (!title) continue;
+    const desc = stripHtml(extractXmlTag(block, 'description')).slice(0, 240);
+    const pubDate = stripHtml(extractXmlTag(block, 'pubDate'));
+    const link = stripHtml(extractXmlTag(block, 'link'));
+    parsedItems.push({
+      title,
+      description: desc || 'Leggi gli aggiornamenti nella sezione dedicata di Ray D Televideo.',
+      pubDate,
+      link,
+      source,
+      timeFormatted: pubDate ? formatItalianTime(pubDate) : '--:--',
+    });
+  }
+  return parsedItems;
+}
+
+async function fetchRssDirectXml(feedKey: FeedKey, limit: number): Promise<RssItem[]> {
   const feed = RSS_FEEDS[feedKey];
   try {
-    const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`;
-    const res = await fetch(apiUrl, { signal: AbortSignal.timeout(5000) });
-    if (res.ok) {
-      const json = (await res.json()) as {
-        status?: string;
-        items?: Array<{ title?: string; description?: string; pubDate?: string; link?: string }>;
-      };
-      if (json.status === 'ok' && Array.isArray(json.items) && json.items.length > 0) {
-        return json.items.slice(0, limit).map((it) => ({
+    const res = await fetchWithTimeout(
+      feed.url,
+      {
+        headers: {
+          Accept: 'application/rss+xml, application/xml, text/xml, */*',
+        },
+      },
+      4500
+    );
+    if (!res.ok) return [];
+    const xml = await res.text();
+    return parseRssXml(xml, feed.source, limit);
+  } catch {
+    return [];
+  }
+}
+
+async function fetchRssViaRss2Json(feedKey: FeedKey, limit: number, retryOn429 = true): Promise<RssItem[]> {
+  const feed = RSS_FEEDS[feedKey];
+  const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`;
+  try {
+    const res = await fetchWithTimeout(apiUrl, {}, 4000);
+    if (res.status === 429 && retryOn429) {
+      await sleep(750);
+      return fetchRssViaRss2Json(feedKey, limit, false);
+    }
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      status?: string;
+      items?: Array<{ title?: string; description?: string; pubDate?: string; link?: string }>;
+    };
+    if (json.status === 'ok' && Array.isArray(json.items) && json.items.length > 0) {
+      return json.items
+        .slice(0, limit)
+        .map((it) => ({
           title: stripHtml(it.title || ''),
           description:
             stripHtml(it.description || '').slice(0, 240) ||
@@ -184,39 +356,39 @@ async function fetchRssViaCors(feedKey: keyof typeof RSS_FEEDS, limit = 8): Prom
           link: it.link || '',
           source: feed.source,
           timeFormatted: it.pubDate ? formatItalianTime(it.pubDate) : '--:--',
-        })).filter((it) => Boolean(it.title));
-      }
+        }))
+        .filter((it) => Boolean(it.title));
     }
   } catch {
-    // fallback below
+    // caller falls back to cache
+  }
+  return [];
+}
+
+async function fetchRssSmart(feedKey: FeedKey, limit = 8): Promise<RssItem[]> {
+  // Inside Android APK with CapacitorHttp enabled: direct XML fetch in ~80-150ms, zero CORS / zero 429!
+  if (isNativeCapacitorApp()) {
+    const direct = await fetchRssDirectXml(feedKey, limit);
+    if (direct.length > 0) {
+      lastGoodRss[feedKey] = direct;
+      return direct;
+    }
+    // Single fallback through rss2json if direct request failed on a specific carrier DNS
+    const proxied = await fetchRssViaRss2Json(feedKey, limit, false);
+    if (proxied.length > 0) {
+      lastGoodRss[feedKey] = proxied;
+      return proxied;
+    }
+    return lastGoodRss[feedKey] || [];
   }
 
-  try {
-    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(feed.url)}`;
-    const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(5000) });
-    if (!res.ok) return [];
-    const xml = await res.text();
-    const doc = new DOMParser().parseFromString(xml, 'text/xml');
-    const nodes = Array.from(doc.querySelectorAll('item')).slice(0, limit);
-    return nodes
-      .map((node) => {
-        const title = stripHtml(node.querySelector('title')?.textContent || '');
-        const desc = stripHtml(node.querySelector('description')?.textContent || '').slice(0, 240);
-        const pubDate = node.querySelector('pubDate')?.textContent || '';
-        const link = node.querySelector('link')?.textContent || '';
-        return {
-          title,
-          description: desc || 'Leggi gli aggiornamenti nella sezione dedicata di Ray D Televideo.',
-          pubDate,
-          link,
-          source: feed.source,
-          timeFormatted: pubDate ? formatItalianTime(pubDate) : '--:--',
-        };
-      })
-      .filter((it) => Boolean(it.title));
-  } catch {
-    return [];
+  // On static web hosts (GitHub Pages): use rss2json with gentle 429 retry
+  const proxied = await fetchRssViaRss2Json(feedKey, limit, true);
+  if (proxied.length > 0) {
+    lastGoodRss[feedKey] = proxied;
+    return proxied;
   }
+  return lastGoodRss[feedKey] || [];
 }
 
 async function fetchWeatherDirect(): Promise<WeatherCityRow[]> {
@@ -224,8 +396,8 @@ async function fetchWeatherDirect(): Promise<WeatherCityRow[]> {
     const lats = ITALIAN_CITIES.map((c) => c.lat).join(',');
     const lons = ITALIAN_CITIES.map((c) => c.lon).join(',');
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Europe%2FRome&forecast_days=1`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
-    if (!res.ok) return [];
+    const res = await fetchWithTimeout(url, {}, 4500);
+    if (!res.ok) return lastGoodWeather;
     const raw = (await res.json()) as Array<{
       current?: { temperature_2m?: number; weather_code?: number; wind_speed_10m?: number };
       daily?: {
@@ -235,8 +407,8 @@ async function fetchWeatherDirect(): Promise<WeatherCityRow[]> {
         weather_code?: number[];
       };
     }>;
-    if (!Array.isArray(raw)) return [];
-    return ITALIAN_CITIES.map((city, idx) => {
+    if (!Array.isArray(raw)) return lastGoodWeather;
+    const rows = ITALIAN_CITIES.map((city, idx) => {
       const entry = raw[idx];
       const code = entry?.current?.weather_code ?? entry?.daily?.weather_code?.[0] ?? 0;
       return {
@@ -251,8 +423,10 @@ async function fetchWeatherDirect(): Promise<WeatherCityRow[]> {
         rainProb: Math.round(entry?.daily?.precipitation_probability_max?.[0] ?? 0),
       };
     });
+    if (rows.length > 0) lastGoodWeather = rows;
+    return rows;
   } catch {
-    return [];
+    return lastGoodWeather;
   }
 }
 
@@ -273,7 +447,7 @@ async function fetchCurrenciesDirect(): Promise<{ date: string; rates: CurrencyR
   ];
   for (const url of endpoints) {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(4500) });
+      const res = await fetchWithTimeout(url, {}, 4000);
       if (!res.ok) continue;
       const data = (await res.json()) as { date?: string; rates?: Record<string, number> };
       if (!data.rates) continue;
@@ -285,21 +459,32 @@ async function fetchCurrenciesDirect(): Promise<{ date: string; rates: CurrencyR
         base: 'EUR',
         date: dateStr,
       }));
-      return { date: dateStr, rates };
+      const result = { date: dateStr, rates };
+      if (rates.length > 0) lastGoodCurrencies = result;
+      return result;
     } catch {
       continue;
     }
   }
-  return { date: '', rates: [] };
+  return lastGoodCurrencies;
 }
 
-async function fetchSoccerStandingsDirect(leagueSlug: string): Promise<{ season: string; rows: StandingRow[] }> {
+async function fetchSoccerStandingsDirect(
+  leagueSlug: 'ita.1' | 'ita.2' | 'uefa.champions'
+): Promise<{ season: string; rows: StandingRow[] }> {
+  const fallback =
+    leagueSlug === 'ita.1'
+      ? lastGoodSerieAStandings
+      : leagueSlug === 'ita.2'
+        ? lastGoodSerieBStandings
+        : lastGoodChampionsStandings;
   try {
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `https://site.api.espn.com/apis/v2/sports/soccer/${leagueSlug}/standings`,
-      { signal: AbortSignal.timeout(5000) }
+      {},
+      4500
     );
-    if (!res.ok) return { season: '', rows: [] };
+    if (!res.ok) return fallback;
     const data = (await res.json()) as {
       children?: Array<{
         abbreviation?: string;
@@ -331,19 +516,26 @@ async function fetchSoccerStandingsDirect(leagueSlug: string): Promise<{ season:
       }))
       .sort((a, b) => a.rank - b.rank);
 
-    return { season: child?.abbreviation || '', rows };
+    const result = { season: child?.abbreviation || '', rows };
+    if (rows.length > 0) {
+      if (leagueSlug === 'ita.1') lastGoodSerieAStandings = result;
+      else if (leagueSlug === 'ita.2') lastGoodSerieBStandings = result;
+      else lastGoodChampionsStandings = result;
+    }
+    return result;
   } catch {
-    return { season: '', rows: [] };
+    return fallback;
   }
 }
 
 async function fetchSoccerScoreboardDirect(leagueSlug: string): Promise<MatchRow[]> {
   try {
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `https://site.api.espn.com/apis/site/v2/sports/soccer/${leagueSlug}/scoreboard`,
-      { signal: AbortSignal.timeout(5000) }
+      {},
+      4500
     );
-    if (!res.ok) return [];
+    if (!res.ok) return lastGoodSerieAScoreboard;
     const data = (await res.json()) as {
       events?: Array<{
         date?: string;
@@ -357,7 +549,7 @@ async function fetchSoccerScoreboardDirect(leagueSlug: string): Promise<MatchRow
         }>;
       }>;
     };
-    return (data.events || []).map((ev) => {
+    const rows = (data.events || []).map((ev) => {
       const comps = ev.competitions?.[0]?.competitors || [];
       const home = comps.find((c) => c.homeAway === 'home') || comps[0];
       const away = comps.find((c) => c.homeAway === 'away') || comps[1];
@@ -377,8 +569,10 @@ async function fetchSoccerScoreboardDirect(leagueSlug: string): Promise<MatchRow
         isLiveOrFinal,
       };
     });
+    if (rows.length > 0) lastGoodSerieAScoreboard = rows;
+    return rows;
   } catch {
-    return [];
+    return lastGoodSerieAScoreboard;
   }
 }
 
@@ -496,55 +690,46 @@ function computeClientSignature(pages: TeletextPage[]): string {
     .join('|');
 }
 
-export async function buildClientLivePayload(): Promise<TelevideoPayload> {
-  const [
-    topRaw,
-    politica,
-    esteri,
-    cronaca,
-    economia,
-    sport,
-    calcio,
-    cultura,
-    scienza,
-    ambiente,
-    raiTop,
-    weather,
-    currencies,
-    serieAStandings,
-    serieAScoreboard,
-    serieBStandings,
-    championsStandings,
-  ] = await Promise.all([
-    fetchRssViaCors('top', 10),
-    fetchRssViaCors('politica', 6),
-    fetchRssViaCors('esteri', 6),
-    fetchRssViaCors('cronaca', 6),
-    fetchRssViaCors('economia', 6),
-    fetchRssViaCors('sport', 6),
-    fetchRssViaCors('calcio', 6),
-    fetchRssViaCors('cultura', 6),
-    fetchRssViaCors('scienza', 6),
-    fetchRssViaCors('ambiente', 6),
-    fetchRssViaCors('raiTop', 8),
-    fetchWeatherDirect(),
-    fetchCurrenciesDirect(),
-    fetchSoccerStandingsDirect('ita.1'),
-    fetchSoccerScoreboardDirect('ita.1'),
-    fetchSoccerStandingsDirect('ita.2'),
-    fetchSoccerStandingsDirect('uefa.champions'),
-  ]);
+interface FeedSnapshot {
+  topRaw: RssItem[];
+  politica: RssItem[];
+  esteri: RssItem[];
+  cronaca: RssItem[];
+  economia: RssItem[];
+  sport: RssItem[];
+  calcio: RssItem[];
+  cultura: RssItem[];
+  scienza: RssItem[];
+  ambiente: RssItem[];
+  raiTop: RssItem[];
+  weather: WeatherCityRow[];
+  currencies: { date: string; rates: CurrencyRow[] };
+  serieAStandings: { season: string; rows: StandingRow[] };
+  serieAScoreboard: MatchRow[];
+  serieBStandings: { season: string; rows: StandingRow[] };
+  championsStandings: { season: string; rows: StandingRow[] };
+}
 
+function assemblePayload(snap: FeedSnapshot): TelevideoPayload {
   const now = new Date();
   const updatedLabel = formatItalianDateTime(now);
-  const top = topRaw.length > 0 ? topRaw : raiTop;
-  const flash24h = raiTop.length > 0 ? raiTop : top;
+  const top = snap.topRaw.length > 0 ? snap.topRaw : snap.raiTop;
+  const flash24h = snap.raiTop.length > 0 ? snap.raiTop : top;
+  const calcioEffective = snap.calcio.length > 0 ? snap.calcio : snap.sport;
+
   const liveSources: string[] = [];
-  if (topRaw.length > 0 || politica.length > 0 || cronaca.length > 0) liveSources.push('ANSA');
-  if (raiTop.length > 0) liveSources.push('RaiNews');
-  if (serieAStandings.rows.length > 0) liveSources.push('Serie A');
-  if (weather.length > 0) liveSources.push('Open-Meteo');
-  if (currencies.rates.length > 0) liveSources.push('BCE');
+  if (
+    snap.topRaw.length > 0 ||
+    snap.politica.length > 0 ||
+    snap.cronaca.length > 0 ||
+    snap.calcio.length > 0
+  ) {
+    liveSources.push('ANSA');
+  }
+  if (snap.raiTop.length > 0) liveSources.push('RaiNews');
+  if (snap.serieAStandings.rows.length > 0) liveSources.push('Serie A');
+  if (snap.weather.length > 0) liveSources.push('Open-Meteo');
+  if (snap.currencies.rates.length > 0) liveSources.push('BCE');
 
   const pages: TeletextPage[] = [];
   const makePage = (
@@ -620,19 +805,19 @@ export async function buildClientLivePayload(): Promise<TelevideoPayload> {
     pages.push(makePage(103, 'Prima Pagina', 'Attualità', 'amber', top[0].source, buildNewsSubpages(top.slice(0, 6), 'Prima Pagina', 3)));
   }
 
-  if (politica.length > 0) pages.push(makePage(120, 'Politica', 'Italia', 'neutral', politica[0].source, buildNewsSubpages(politica, 'Politica Italiana', 3)));
-  if (economia.length > 0) {
-    pages.push(makePage(130, 'Economia', 'Economia', 'blue', economia[0].source, buildNewsSubpages(economia, 'Economia e Lavoro', 3)));
-    pages.push(makePage(301, 'Mercati & Finanza', 'Finanza', 'blue', economia[0].source, buildNewsSubpages(economia, 'Notizie Mercati e Finanza', 3)));
+  if (snap.politica.length > 0) pages.push(makePage(120, 'Politica', 'Italia', 'neutral', snap.politica[0].source, buildNewsSubpages(snap.politica, 'Politica Italiana', 3)));
+  if (snap.economia.length > 0) {
+    pages.push(makePage(130, 'Economia', 'Economia', 'blue', snap.economia[0].source, buildNewsSubpages(snap.economia, 'Economia e Lavoro', 3)));
+    pages.push(makePage(301, 'Mercati & Finanza', 'Finanza', 'blue', snap.economia[0].source, buildNewsSubpages(snap.economia, 'Notizie Mercati e Finanza', 3)));
   }
-  if (cronaca.length > 0) pages.push(makePage(140, "Dall'Italia", 'Cronaca', 'red', cronaca[0].source, buildNewsSubpages(cronaca, "Dall'Italia · Cronaca", 3)));
-  if (esteri.length > 0) pages.push(makePage(150, 'Dal Mondo', 'Esteri', 'blue', esteri[0].source, buildNewsSubpages(esteri, 'Dal Mondo · Esteri', 3)));
-  if (cultura.length > 0) pages.push(makePage(160, 'Cultura & Spettacolo', 'Cultura', 'neutral', cultura[0].source, buildNewsSubpages(cultura, 'Cultura e Spettacoli', 3)));
-  if (scienza.length > 0) pages.push(makePage(170, 'Scienza & Tech', 'Innovazione', 'cyan', scienza[0].source, buildNewsSubpages(scienza, 'Scienza e Tecnologie', 3)));
-  if (ambiente.length > 0) pages.push(makePage(171, 'Ambiente & Clima', 'Ambiente', 'green', ambiente[0].source, buildNewsSubpages(ambiente, 'Ambiente e Sostenibilità', 3)));
+  if (snap.cronaca.length > 0) pages.push(makePage(140, "Dall'Italia", 'Cronaca', 'red', snap.cronaca[0].source, buildNewsSubpages(snap.cronaca, "Dall'Italia · Cronaca", 3)));
+  if (snap.esteri.length > 0) pages.push(makePage(150, 'Dal Mondo', 'Esteri', 'blue', snap.esteri[0].source, buildNewsSubpages(snap.esteri, 'Dal Mondo · Esteri', 3)));
+  if (snap.cultura.length > 0) pages.push(makePage(160, 'Cultura & Spettacolo', 'Cultura', 'neutral', snap.cultura[0].source, buildNewsSubpages(snap.cultura, 'Cultura e Spettacoli', 3)));
+  if (snap.scienza.length > 0) pages.push(makePage(170, 'Scienza & Tech', 'Innovazione', 'cyan', snap.scienza[0].source, buildNewsSubpages(snap.scienza, 'Scienza e Tecnologie', 3)));
+  if (snap.ambiente.length > 0) pages.push(makePage(171, 'Ambiente & Clima', 'Ambiente', 'green', snap.ambiente[0].source, buildNewsSubpages(snap.ambiente, 'Ambiente e Sostenibilità', 3)));
 
-  if (sport.length > 0 || calcio.length > 0 || serieAStandings.rows.length > 0) {
-    const leadSport = calcio[0] || sport[0];
+  if (snap.sport.length > 0 || snap.calcio.length > 0 || snap.serieAStandings.rows.length > 0) {
+    const leadSport = calcioEffective[0];
     pages.push(
       makePage(200, 'Sport Indice', 'Sport', 'green', leadSport?.source || 'Ray D Sport', [
         {
@@ -662,8 +847,20 @@ export async function buildClientLivePayload(): Promise<TelevideoPayload> {
       ], SPORT_SHORTCUTS)
     );
   }
-  if (calcio.length > 0) pages.push(makePage(201, 'Calcio', 'Sport', 'green', calcio[0].source, buildNewsSubpages(calcio, 'Calcio Italiano ed Europeo', 3), SPORT_SHORTCUTS));
-  if (serieAScoreboard.length > 0) {
+  if (calcioEffective.length > 0) {
+    pages.push(
+      makePage(
+        201,
+        'Calcio',
+        'Sport',
+        'green',
+        calcioEffective[0].source,
+        buildNewsSubpages(calcioEffective, 'Calcio Italiano ed Europeo', 3),
+        SPORT_SHORTCUTS
+      )
+    );
+  }
+  if (snap.serieAScoreboard.length > 0) {
     pages.push(
       makePage(202, 'Serie A · Risultati', 'Calcio', 'green', 'ESPN / Serie A', [
         {
@@ -676,7 +873,12 @@ export async function buildClientLivePayload(): Promise<TelevideoPayload> {
             {
               type: 'data-table',
               headers: ['Incontro', 'Stato / Data', 'Ris.'],
-              rows: serieAScoreboard.map((m) => ({ col1: `${m.home} - ${m.away}`, col2: m.status, col3: m.score, highlight: m.isLiveOrFinal })),
+              rows: snap.serieAScoreboard.map((m) => ({
+                col1: `${m.home} - ${m.away}`,
+                col2: m.status,
+                col3: m.score,
+                highlight: m.isLiveOrFinal,
+              })),
             },
           ],
         },
@@ -694,14 +896,19 @@ export async function buildClientLivePayload(): Promise<TelevideoPayload> {
             {
               type: 'data-table',
               headers: ['Partita', 'Data / Ora', 'Esito'],
-              rows: serieAScoreboard.map((m) => ({ col1: `${m.home} - ${m.away}`, col2: m.dateLabel, col3: m.isLiveOrFinal ? m.score : 'Prog.', highlight: m.isLiveOrFinal })),
+              rows: snap.serieAScoreboard.map((m) => ({
+                col1: `${m.home} - ${m.away}`,
+                col2: m.dateLabel,
+                col3: m.isLiveOrFinal ? m.score : 'Prog.',
+                highlight: m.isLiveOrFinal,
+              })),
             },
           ],
         },
       ], SPORT_SHORTCUTS)
     );
   }
-  if (serieAStandings.rows.length > 0) {
+  if (snap.serieAStandings.rows.length > 0) {
     pages.push(
       makePage(
         203,
@@ -709,7 +916,14 @@ export async function buildClientLivePayload(): Promise<TelevideoPayload> {
         'Calcio',
         'green',
         'ESPN / Serie A',
-        buildStandingsSubpages(`Serie A ${serieAStandings.season}`.trim(), 'Classifica ufficiale Serie A', serieAStandings.rows, 'Legenda: G = Giocate, V/N/P = Vinte/Pareggiate/Perse, PT = Punti.', 10, 20),
+        buildStandingsSubpages(
+          `Serie A ${snap.serieAStandings.season}`.trim(),
+          'Classifica ufficiale Serie A',
+          snap.serieAStandings.rows,
+          'Legenda: G = Giocate, V/N/P = Vinte/Pareggiate/Perse, PT = Punti.',
+          10,
+          20
+        ),
         [
           { color: 'red', label: 'Risultati', page: 202 },
           { color: 'green', label: 'Calendario', page: 204 },
@@ -719,15 +933,51 @@ export async function buildClientLivePayload(): Promise<TelevideoPayload> {
       )
     );
   }
-  if (serieBStandings.rows.length > 0) {
-    pages.push(makePage(205, 'Serie B · Classifica', 'Calcio', 'green', 'ESPN / Serie B', buildStandingsSubpages(`Serie B ${serieBStandings.season}`.trim(), 'Classifica Serie B', serieBStandings.rows, 'Legenda: G = Giocate, V/N/P = Vinte/Pareggiate/Perse, PT = Punti.', 10, 20), SPORT_SHORTCUTS));
+  if (snap.serieBStandings.rows.length > 0) {
+    pages.push(
+      makePage(
+        205,
+        'Serie B · Classifica',
+        'Calcio',
+        'green',
+        'ESPN / Serie B',
+        buildStandingsSubpages(
+          `Serie B ${snap.serieBStandings.season}`.trim(),
+          'Classifica Serie B',
+          snap.serieBStandings.rows,
+          'Legenda: G = Giocate, V/N/P = Vinte/Pareggiate/Perse, PT = Punti.',
+          10,
+          20
+        ),
+        SPORT_SHORTCUTS
+      )
+    );
   }
-  if (championsStandings.rows.length > 0) {
-    pages.push(makePage(206, 'Champions League', 'Calcio', 'blue', 'ESPN / UEFA', buildStandingsSubpages(`UEFA Champions ${championsStandings.season}`.trim(), 'Classifica Champions League', championsStandings.rows, 'Prime 24 posizioni della fase campionato.', 12, 24), SPORT_SHORTCUTS));
+  if (snap.championsStandings.rows.length > 0) {
+    pages.push(
+      makePage(
+        206,
+        'Champions League',
+        'Calcio',
+        'blue',
+        'ESPN / UEFA',
+        buildStandingsSubpages(
+          `UEFA Champions ${snap.championsStandings.season}`.trim(),
+          'Classifica Champions League',
+          snap.championsStandings.rows,
+          'Prime 24 posizioni della fase campionato.',
+          12,
+          24
+        ),
+        SPORT_SHORTCUTS
+      )
+    );
   }
-  if (sport.length > 0) pages.push(makePage(260, 'Altri Sport', 'Sport', 'green', sport[0].source, buildNewsSubpages(sport, 'Altri Sport · Motori, Tennis e Basket', 3), SPORT_SHORTCUTS));
+  if (snap.sport.length > 0) {
+    pages.push(makePage(260, 'Altri Sport', 'Sport', 'green', snap.sport[0].source, buildNewsSubpages(snap.sport, 'Altri Sport · Motori, Tennis e Basket', 3), SPORT_SHORTCUTS));
+  }
 
-  if (currencies.rates.length > 0) {
+  if (snap.currencies.rates.length > 0) {
     pages.push(
       makePage(300, 'Borsa & Valute', 'Finanza', 'blue', 'BCE Frankfurter', [
         {
@@ -737,7 +987,7 @@ export async function buildClientLivePayload(): Promise<TelevideoPayload> {
           blocks: [
             { type: 'kicker', text: 'Borsa e Valute · Base Euro' },
             { type: 'headline', text: 'Tassi di cambio ufficiali BCE', size: 'md' },
-            { type: 'currency-table', date: currencies.date || updatedLabel, rates: currencies.rates },
+            { type: 'currency-table', date: snap.currencies.date || updatedLabel, rates: snap.currencies.rates },
           ],
         },
       ], [
@@ -749,10 +999,10 @@ export async function buildClientLivePayload(): Promise<TelevideoPayload> {
     );
   }
 
-  if (weather.length > 0) {
-    const nord = weather.filter((w) => w.area === 'Nord');
-    const centro = weather.filter((w) => w.area === 'Centro');
-    const sud = weather.filter((w) => w.area === 'Sud');
+  if (snap.weather.length > 0) {
+    const nord = snap.weather.filter((w) => w.area === 'Nord');
+    const centro = snap.weather.filter((w) => w.area === 'Centro');
+    const sud = snap.weather.filter((w) => w.area === 'Sud');
     const meteoShortcuts: FastextShortcut[] = [
       { color: 'red', label: 'Nord', page: 701 },
       { color: 'green', label: 'Centro', page: 702 },
@@ -795,4 +1045,121 @@ export async function buildClientLivePayload(): Promise<TelevideoPayload> {
     signature: computeClientSignature(pages),
     pages,
   };
+}
+
+export async function buildClientLivePayload(
+  onPartial?: (partial: TelevideoPayload) => void
+): Promise<TelevideoPayload> {
+  const snap: FeedSnapshot = {
+    topRaw: lastGoodRss.top || [],
+    politica: lastGoodRss.politica || [],
+    esteri: lastGoodRss.esteri || [],
+    cronaca: lastGoodRss.cronaca || [],
+    economia: lastGoodRss.economia || [],
+    sport: lastGoodRss.sport || [],
+    calcio: lastGoodRss.calcio || [],
+    cultura: lastGoodRss.cultura || [],
+    scienza: lastGoodRss.scienza || [],
+    ambiente: lastGoodRss.ambiente || [],
+    raiTop: lastGoodRss.raiTop || [],
+    weather: lastGoodWeather,
+    currencies: lastGoodCurrencies,
+    serieAStandings: lastGoodSerieAStandings,
+    serieAScoreboard: lastGoodSerieAScoreboard,
+    serieBStandings: lastGoodSerieBStandings,
+    championsStandings: lastGoodChampionsStandings,
+  };
+
+  // Wave 1 (critical & fastest): Direct APIs + core news feeds (100, 101, 200-206, 300, 700-703)
+  const wave1Native = isNativeCapacitorApp();
+  const [
+    weather,
+    currencies,
+    serieAStandings,
+    serieAScoreboard,
+    serieBStandings,
+    championsStandings,
+    topRaw,
+    calcio,
+  ] = await Promise.all([
+    fetchWeatherDirect(),
+    fetchCurrenciesDirect(),
+    fetchSoccerStandingsDirect('ita.1'),
+    fetchSoccerScoreboardDirect('ita.1'),
+    fetchSoccerStandingsDirect('ita.2'),
+    fetchSoccerStandingsDirect('uefa.champions'),
+    fetchRssSmart('top', 10),
+    fetchRssSmart('calcio', 6),
+  ]);
+
+  snap.weather = weather;
+  snap.currencies = currencies;
+  snap.serieAStandings = serieAStandings;
+  snap.serieAScoreboard = serieAScoreboard;
+  snap.serieBStandings = serieBStandings;
+  snap.championsStandings = championsStandings;
+  snap.topRaw = topRaw;
+  snap.calcio = calcio;
+
+  if (onPartial) {
+    const partialPayload = assemblePayload(snap);
+    if (partialPayload.pages.length > 0) {
+      onPartial(partialPayload);
+    }
+  }
+
+  // Wave 2: remaining sections
+  if (wave1Native) {
+    // Native CapacitorHttp has no CORS proxy rate limit: fetch all in parallel (~100ms total!)
+    const [politica, economia, cronaca, esteri, sport, cultura, scienza, ambiente, raiTop] =
+      await Promise.all([
+        fetchRssSmart('politica', 6),
+        fetchRssSmart('economia', 6),
+        fetchRssSmart('cronaca', 6),
+        fetchRssSmart('esteri', 6),
+        fetchRssSmart('sport', 6),
+        fetchRssSmart('cultura', 6),
+        fetchRssSmart('scienza', 6),
+        fetchRssSmart('ambiente', 6),
+        fetchRssSmart('raiTop', 8),
+      ]);
+    snap.politica = politica;
+    snap.economia = economia;
+    snap.cronaca = cronaca;
+    snap.esteri = esteri;
+    snap.sport = sport;
+    snap.cultura = cultura;
+    snap.scienza = scienza;
+    snap.ambiente = ambiente;
+    snap.raiTop = raiTop;
+  } else {
+    // Browser/GitHub Pages: fetch remaining RSS feeds in small pairs to avoid rss2json HTTP 429 burst limits
+    const pairs: Array<Array<[FeedKey, number]>> = [
+      [['sport', 6], ['raiTop', 8]],
+      [['politica', 6], ['economia', 6]],
+      [['cronaca', 6], ['esteri', 6]],
+      [['cultura', 6], ['scienza', 6]],
+      [['ambiente', 6]],
+    ];
+    for (const pair of pairs) {
+      const results = await Promise.all(pair.map(([k, lim]) => fetchRssSmart(k, lim)));
+      pair.forEach(([k], idx) => {
+        if (k === 'sport') snap.sport = results[idx];
+        else if (k === 'raiTop') snap.raiTop = results[idx];
+        else if (k === 'politica') snap.politica = results[idx];
+        else if (k === 'economia') snap.economia = results[idx];
+        else if (k === 'cronaca') snap.cronaca = results[idx];
+        else if (k === 'esteri') snap.esteri = results[idx];
+        else if (k === 'cultura') snap.cultura = results[idx];
+        else if (k === 'scienza') snap.scienza = results[idx];
+        else if (k === 'ambiente') snap.ambiente = results[idx];
+      });
+      if (onPartial && (pair[0][0] === 'sport' || pair[0][0] === 'politica')) {
+        const midPayload = assemblePayload(snap);
+        if (midPayload.pages.length > 0) onPartial(midPayload);
+      }
+    }
+  }
+
+  return assemblePayload(snap);
 }

@@ -20,6 +20,9 @@
       "overlaysWebView": false,
       "backgroundColor": "#0b0d10",
       "style": "DARK"
+    },
+    "CapacitorHttp": {
+      "enabled": true
     }
   }
 }
