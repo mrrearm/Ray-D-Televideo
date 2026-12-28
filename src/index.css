@@ -1,0 +1,190 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root,
+  [data-theme="notte"] {
+    --rtv-studio-bg: #07090c;
+    --rtv-bg: #0b0d10;
+    --rtv-surface: #12161c;
+    --rtv-surface-hover: #181d25;
+    --rtv-border: rgba(244, 244, 240, 0.09);
+    --rtv-border-strong: rgba(244, 244, 240, 0.16);
+    --rtv-text: #f4f4f0;
+    --rtv-text-muted: #98a2b3;
+    --rtv-text-subtle: #6b7280;
+    --rtv-accent: #f5c518;
+    --rtv-accent-ink: #0b0d10;
+    --rtv-red: #f05a5a;
+    --rtv-green: #38c98a;
+    --rtv-yellow: #f5c518;
+    --rtv-blue: #5ca4f5;
+    --rtv-cyan: #4cd4e0;
+    --rtv-scrim: rgba(11, 13, 16, 0.88);
+    --rtv-shadow: 0 28px 90px -24px rgba(0, 0, 0, 0.85);
+    color-scheme: dark;
+  }
+
+  [data-theme="carta"] {
+    --rtv-studio-bg: #eceae2;
+    --rtv-bg: #f6f5f0;
+    --rtv-surface: #eeece4;
+    --rtv-surface-hover: #e5e2d8;
+    --rtv-border: rgba(20, 23, 26, 0.1);
+    --rtv-border-strong: rgba(20, 23, 26, 0.18);
+    --rtv-text: #14171a;
+    --rtv-text-muted: #4b525a;
+    --rtv-text-subtle: #6b727a;
+    --rtv-accent: #c83e2b;
+    --rtv-accent-ink: #ffffff;
+    --rtv-red: #c83e2b;
+    --rtv-green: #1c7c54;
+    --rtv-yellow: #a36a00;
+    --rtv-blue: #1d5ca3;
+    --rtv-cyan: #0e6f7a;
+    --rtv-scrim: rgba(246, 245, 240, 0.92);
+    --rtv-shadow: 0 28px 80px -28px rgba(20, 23, 26, 0.24);
+    color-scheme: light;
+  }
+
+  [data-theme="classico"] {
+    --rtv-studio-bg: #03060b;
+    --rtv-bg: #040812;
+    --rtv-surface: #0a1224;
+    --rtv-surface-hover: #101b36;
+    --rtv-border: rgba(255, 225, 77, 0.16);
+    --rtv-border-strong: rgba(255, 225, 77, 0.34);
+    --rtv-text: #f5f7fc;
+    --rtv-text-muted: #b0c2e2;
+    --rtv-text-subtle: #748cb5;
+    --rtv-accent: #ffe14d;
+    --rtv-accent-ink: #040812;
+    --rtv-red: #ff5c5c;
+    --rtv-green: #38e4ae;
+    --rtv-yellow: #ffe14d;
+    --rtv-blue: #5ea8ff;
+    --rtv-cyan: #48e5f5;
+    --rtv-scrim: rgba(4, 8, 18, 0.9);
+    --rtv-shadow: 0 30px 90px -20px rgba(0, 0, 0, 0.92);
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--rtv-studio-bg);
+    color: var(--rtv-text);
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior-y: contain;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-display {
+  font-family: 'Archivo', sans-serif;
+}
+
+.font-body {
+  font-family: 'DM Sans', sans-serif;
+}
+
+.font-mono-tv {
+  font-family: 'IBM Plex Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle CRT scanlines overlay (optional user preference) */
+.rtv-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(0, 0, 0, 0.11) 3px,
+    rgba(0, 0, 0, 0.11) 4px
+  );
+  pointer-events: none;
+}
+
+[data-theme="carta"] .rtv-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(20, 23, 26, 0.03) 3px,
+    rgba(20, 23, 26, 0.03) 4px
+  );
+}
+
+/* Hide scrollbars inside teletext screen while keeping smooth scroll */
+.rtv-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.rtv-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Safe area padding helpers for mobile notched devices */
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.375rem);
+}
+
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top, 0px), 0.25rem);
+}
+
+/* Crisp page switch transition */
+@keyframes rtvPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rtv-page-enter {
+  animation: rtvPageIn 190ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rtv-page-enter {
+    animation: none;
+  }
+}
+
+/* True 9:16 mobile studio stage on desktop */
+.rtv-frame-desktop {
+  aspect-ratio: 9 / 16;
+  height: min(calc(100dvh - 3rem), 880px);
+  max-height: calc(100dvh - 2rem);
+  width: auto;
+  max-width: 100%;
+}
+
+@keyframes rtvSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rtv-sheet-enter {
+  animation: rtvSheetUp 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}

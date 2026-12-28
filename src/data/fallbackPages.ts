@@ -1,0 +1,908 @@
+import { FastextShortcut, TeletextPage } from '../types/televideo';
+
+const DEFAULT_SHORTCUTS: FastextShortcut[] = [
+  { color: 'red', label: "Ultim'Ora", page: 101 },
+  { color: 'green', label: 'Sport', page: 200 },
+  { color: 'yellow', label: 'Meteo', page: 700 },
+  { color: 'blue', label: 'Borsa', page: 300 },
+];
+
+export const FALLBACK_PAGES: TeletextPage[] = [
+  {
+    number: 100,
+    title: 'Indice Generale',
+    category: 'Copertina',
+    accent: 'amber',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Copertina',
+        blocks: [
+          { type: 'kicker', text: 'Ray D Televideo · Numerazione ufficiale' },
+          {
+            type: 'headline',
+            text: "L'informazione essenziale, fedele al Televideo storico",
+            size: 'lg',
+          },
+          {
+            type: 'lead',
+            text: 'Numerazione classica 100–777 per dispositivi mobile in formato 9:16 con salvataggio PNG e PDF.',
+          },
+          { type: 'divider' },
+          {
+            type: 'index',
+            title: 'Indice Televideo',
+            items: [
+              { page: 101, label: "Ultim'Ora", detail: 'Notizie flash in diretta', accent: 'red' },
+              { page: 102, label: '24 Ore', detail: 'Brevi della giornata', accent: 'amber' },
+              { page: 103, label: 'Prima Pagina', detail: 'Fatti principali', accent: 'amber' },
+              { page: 120, label: 'Politica', detail: 'Parlamento e Governo', accent: 'neutral' },
+              { page: 130, label: 'Economia', detail: 'Lavoro, fisco e imprese', accent: 'blue' },
+              { page: 140, label: "Dall'Italia", detail: 'Cronaca nazionale', accent: 'red' },
+              { page: 150, label: 'Dal Mondo', detail: 'Esteri e geopolitica', accent: 'blue' },
+              { page: 160, label: 'Cultura', detail: 'Arte, spettacolo e società', accent: 'neutral' },
+              { page: 170, label: 'Scienza & Ambiente', detail: 'Tech, ricerca e clima', accent: 'cyan' },
+              { page: 200, label: 'Sport', detail: 'Calcio e altri sport', accent: 'green' },
+              { page: 300, label: 'Borsa & Valute', detail: 'Mercati e cambi BCE', accent: 'blue' },
+              { page: 500, label: 'Programmi TV', detail: 'Fasce e palinsesti', accent: 'neutral' },
+              { page: 600, label: 'Utilità & Numeri', detail: 'Servizi al cittadino', accent: 'neutral' },
+              { page: 640, label: 'Viabilità', detail: 'Traffico e mobilità', accent: 'amber' },
+              { page: 700, label: 'Meteo Italia', detail: 'Previsioni nazionali', accent: 'amber' },
+              { page: 777, label: 'Sottotitoli', detail: 'Guida e accessibilità', accent: 'cyan' },
+              { page: 800, label: 'Preferiti', detail: 'Le tue pagine salvate', accent: 'amber' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 101,
+    title: "Ultim'Ora",
+    category: 'Flash',
+    accent: 'red',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Indice', page: 100 },
+      { color: 'green', label: 'Sport', page: 200 },
+      { color: 'yellow', label: 'Italia', page: 140 },
+      { color: 'blue', label: 'Mondo', page: 150 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Flash',
+        blocks: [
+          { type: 'kicker', text: "Ultim'Ora · Aggiornamento" },
+          {
+            type: 'headline',
+            text: 'In attesa dei lanci in diretta',
+            size: 'lg',
+          },
+          {
+            type: 'lead',
+            text: 'Quando la connessione è attiva, pagina 101 mostra automaticamente gli ultimi flash in ordine cronologico.',
+          },
+          { type: 'divider' },
+          {
+            type: 'note',
+            label: 'Scorciatoie',
+            text: 'Digita 102 per le brevi 24 Ore oppure 103 per la Prima Pagina del giorno.',
+            linkPage: 103,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 102,
+    title: '24 Ore',
+    category: 'Brevi',
+    accent: 'amber',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: '24 Ore',
+        blocks: [
+          { type: 'kicker', text: 'Notizie 24 Ore' },
+          {
+            type: 'headline',
+            text: 'Riepilogo delle brevi della giornata',
+            size: 'md',
+          },
+          {
+            type: 'paragraph',
+            text: 'Pagina 102 raccoglie le notizie brevi e gli aggiornamenti continui pubblicati nelle ultime 24 ore dai feed pubblici italiani.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 103,
+    title: 'Prima Pagina',
+    category: 'Attualità',
+    accent: 'amber',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'In evidenza',
+        blocks: [
+          { type: 'kicker', text: 'Prima Pagina · Sintesi' },
+          {
+            type: 'headline',
+            text: 'Le notizie principali della giornata',
+            size: 'lg',
+          },
+          {
+            type: 'lead',
+            text: 'Connettiti alla rete per leggere gli aggiornamenti completi dai feed pubblici ANSA e RaiNews.',
+          },
+          { type: 'divider' },
+          {
+            type: 'index',
+            title: 'Sezioni principali',
+            items: [
+              { page: 120, label: 'Politica', detail: 'Lavori parlamentari', accent: 'neutral' },
+              { page: 130, label: 'Economia', detail: 'Lavoro, fisco e imprese', accent: 'blue' },
+              { page: 140, label: "Dall'Italia", detail: 'Cronaca nazionale', accent: 'red' },
+              { page: 150, label: 'Dal Mondo', detail: 'Cronache estere', accent: 'blue' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 120,
+    title: 'Politica',
+    category: 'Italia',
+    accent: 'neutral',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Politica',
+        blocks: [
+          { type: 'kicker', text: 'Politica Italiana' },
+          { type: 'headline', text: 'Sezione in attesa di connessione ai feed', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'I comunicati parlamentari, le decisioni di governo e le note istituzionali vengono caricati automaticamente dalla sorgente RSS.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 130,
+    title: 'Economia',
+    category: 'Economia',
+    accent: 'blue',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Economia',
+        blocks: [
+          { type: 'kicker', text: 'Economia e Lavoro' },
+          { type: 'headline', text: 'Notizie economiche, lavoro e fisco', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'Per i tassi di cambio ufficiali BCE e i mercati finanziari consulta direttamente pagina 300.',
+            linkPage: 300,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 140,
+    title: "Dall'Italia",
+    category: 'Cronaca',
+    accent: 'red',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Cronaca',
+        blocks: [
+          { type: 'kicker', text: "Dall'Italia · Cronaca" },
+          { type: 'headline', text: 'Collegamento feed non disponibile', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'Premi "Aggiorna" dal menu principale per scaricare le ultime notizie di cronaca dalle regioni italiane.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 150,
+    title: 'Dal Mondo',
+    category: 'Esteri',
+    accent: 'blue',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Esteri',
+        blocks: [
+          { type: 'kicker', text: 'Dal Mondo · Esteri' },
+          { type: 'headline', text: 'Notizie internazionali offline', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'In presenza di connessione, pagina 150 raccoglie i principali aggiornamenti esteri e geopolitici divisi in sottopagine.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 160,
+    title: 'Cultura & Spettacolo',
+    category: 'Cultura',
+    accent: 'neutral',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Cultura',
+        blocks: [
+          { type: 'kicker', text: 'Cultura, Arte e Spettacoli' },
+          { type: 'headline', text: 'In attesa degli aggiornamenti editoriali', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'Mostre, cinema, libri ed eventi culturali italiani sono raccolti automaticamente nella modalità live.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 170,
+    title: 'Scienza & Tech',
+    category: 'Innovazione',
+    accent: 'cyan',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Scienza & Tech',
+        blocks: [
+          { type: 'kicker', text: 'Scienza e Tecnologie' },
+          { type: 'headline', text: 'Ricerca, digitale e innovazione', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'Le novità scientifiche e tecnologiche sono disponibili in questa sezione quando i feed live rispondono.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 171,
+    title: 'Ambiente & Clima',
+    category: 'Ambiente',
+    accent: 'green',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Ambiente',
+        blocks: [
+          { type: 'kicker', text: 'Ambiente e Sostenibilità' },
+          { type: 'headline', text: 'Clima, energia e transizione ecologica', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'Notizie ambientali aggiornate automaticamente dai feed pubblici ANSA.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 200,
+    title: 'Sport Indice',
+    category: 'Sport',
+    accent: 'green',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Calcio', page: 201 },
+      { color: 'green', label: 'Altri Sport', page: 260 },
+      { color: 'yellow', label: 'Meteo', page: 700 },
+      { color: 'blue', label: 'Indice', page: 100 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Sport',
+        blocks: [
+          { type: 'kicker', text: 'Ray D Sport' },
+          { type: 'headline', text: 'Tutto lo sport in formato essenziale', size: 'lg' },
+          {
+            type: 'index',
+            title: 'Sezioni Sport',
+            items: [
+              { page: 201, label: 'Calcio', detail: 'Serie A, coppe e cronache', accent: 'green' },
+              { page: 260, label: 'Altri Sport', detail: 'Tennis, motori e basket', accent: 'green' },
+              { page: 100, label: 'Indice Generale', detail: 'Copertina 100', accent: 'amber' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 201,
+    title: 'Calcio',
+    category: 'Sport',
+    accent: 'green',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Risultati', page: 202 },
+      { color: 'green', label: 'Classifica', page: 203 },
+      { color: 'yellow', label: 'Calendario', page: 204 },
+      { color: 'blue', label: 'Altri', page: 260 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Calcio',
+        blocks: [
+          { type: 'kicker', text: 'Calcio Italiano ed Europeo' },
+          { type: 'headline', text: 'Aggiornamenti in attesa della rete', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'Collegati per visualizzare cronache, risultati (202), classifica Serie A (203) e calendario (204).',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 202,
+    title: 'Serie A · Risultati',
+    category: 'Calcio',
+    accent: 'green',
+    updatedAt: 'Edizione locale',
+    source: 'ESPN / Serie A',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Calcio', page: 201 },
+      { color: 'green', label: 'Classifica', page: 203 },
+      { color: 'yellow', label: 'Calendario', page: 204 },
+      { color: 'blue', label: 'Altri', page: 260 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Risultati',
+        blocks: [
+          { type: 'kicker', text: 'Serie A · Pagina 202' },
+          { type: 'headline', text: 'Risultati della giornata in caricamento', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'Con connessione attiva questa pagina mostra i risultati live e la prossima giornata di Serie A.',
+            linkPage: 203,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 203,
+    title: 'Serie A · Classifica',
+    category: 'Calcio',
+    accent: 'green',
+    updatedAt: 'Edizione locale',
+    source: 'ESPN / Serie A',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Risultati', page: 202 },
+      { color: 'green', label: 'Calendario', page: 204 },
+      { color: 'yellow', label: 'Serie B', page: 205 },
+      { color: 'blue', label: 'Champions', page: 206 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Classifica',
+        blocks: [
+          { type: 'kicker', text: 'Serie A · Pagina 203' },
+          { type: 'headline', text: 'Classifica Serie A in caricamento', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'Con connessione attiva pagina 203 visualizza la classifica completa delle 20 squadre di Serie A con punti, giocate, vinte, pareggiate e perse.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 204,
+    title: 'Serie A · Calendario',
+    category: 'Calcio',
+    accent: 'green',
+    updatedAt: 'Edizione locale',
+    source: 'ESPN / Serie A',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Risultati', page: 202 },
+      { color: 'green', label: 'Classifica', page: 203 },
+      { color: 'yellow', label: 'Serie B', page: 205 },
+      { color: 'blue', label: 'Champions', page: 206 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Calendario',
+        blocks: [
+          { type: 'kicker', text: 'Serie A · Pagina 204' },
+          { type: 'headline', text: 'Calendario e orari in caricamento', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'Partite in programma con data e orario italiano aggiornati automaticamente.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 205,
+    title: 'Serie B · Classifica',
+    category: 'Calcio',
+    accent: 'green',
+    updatedAt: 'Edizione locale',
+    source: 'ESPN / Serie B',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Calcio', page: 201 },
+      { color: 'green', label: 'Serie A', page: 203 },
+      { color: 'yellow', label: 'Champions', page: 206 },
+      { color: 'blue', label: 'Altri', page: 260 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Serie B',
+        blocks: [
+          { type: 'kicker', text: 'Serie B · Pagina 205' },
+          { type: 'headline', text: 'Classifica Serie B in caricamento', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'Classifica completa del campionato di Serie B con aggiornamento automatico.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 206,
+    title: 'Champions League',
+    category: 'Calcio',
+    accent: 'blue',
+    updatedAt: 'Edizione locale',
+    source: 'ESPN / UEFA',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Calcio', page: 201 },
+      { color: 'green', label: 'Serie A', page: 203 },
+      { color: 'yellow', label: 'Serie B', page: 205 },
+      { color: 'blue', label: 'Altri', page: 260 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Champions',
+        blocks: [
+          { type: 'kicker', text: 'UEFA Champions League · Pagina 206' },
+          { type: 'headline', text: 'Classifica fase campionato in caricamento', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'Prime 24 posizioni aggiornate automaticamente.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 260,
+    title: 'Altri Sport',
+    category: 'Sport',
+    accent: 'green',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Sport', page: 200 },
+      { color: 'green', label: 'Calcio', page: 201 },
+      { color: 'yellow', label: 'Meteo', page: 700 },
+      { color: 'blue', label: 'Indice', page: 100 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Altri Sport',
+        blocks: [
+          { type: 'kicker', text: 'Altri Sport · Pagina 260' },
+          { type: 'headline', text: 'Tennis, motori, ciclismo e basket', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'Tutte le discipline olimpiche e motoristiche vengono aggiornate automaticamente in questa sezione quando il feed live è attivo.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 300,
+    title: 'Borsa & Valute',
+    category: 'Finanza',
+    accent: 'blue',
+    updatedAt: 'Edizione locale',
+    source: 'BCE Frankfurter',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Indice', page: 100 },
+      { color: 'green', label: 'Economia', page: 130 },
+      { color: 'yellow', label: 'Mercati', page: 301 },
+      { color: 'blue', label: 'Meteo', page: 700 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Borsa & Valute',
+        blocks: [
+          { type: 'kicker', text: 'Borsa, Finanza e Valute' },
+          { type: 'headline', text: 'Tassi di cambio ufficiali BCE', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'Con la connessione attiva, pagina 300 pubblica i tassi giornalieri ufficiali della Banca Centrale Europea.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 301,
+    title: 'Mercati & Finanza',
+    category: 'Finanza',
+    accent: 'blue',
+    updatedAt: 'Edizione locale',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Mercati',
+        blocks: [
+          { type: 'kicker', text: 'Mercati e Finanza · Pagina 301' },
+          { type: 'headline', text: 'Notizie dai mercati finanziari', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'Approfondimenti e titoli economici aggiornati automaticamente dai feed live.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 500,
+    title: 'Programmi TV',
+    category: 'Palinsesto',
+    accent: 'neutral',
+    updatedAt: 'Guida servizio',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Fasce orarie',
+        blocks: [
+          { type: 'kicker', text: 'Guida TV & Radio · Riferimento' },
+          { type: 'headline', text: 'Fasce informative principali', size: 'md' },
+          {
+            type: 'data-table',
+            headers: ['Fascia', 'Appuntamento', 'Pagina'],
+            rows: [
+              { col1: '07:00', col2: 'Rassegna mattino', col3: 'Pag. 103', highlight: true },
+              { col1: '09:00', col2: 'Apertura mercati', col3: 'Pag. 300' },
+              { col1: '13:30', col2: "Ultim'ora pranzo", col3: 'Pag. 101' },
+              { col1: '17:00', col2: 'Meteo aggiornato', col3: 'Pag. 700' },
+              { col1: '20:00', col2: 'Prima Pagina sera', col3: 'Pag. 103', highlight: true },
+              { col1: '22:45', col2: 'Riepilogo Sport', col3: 'Pag. 200' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 600,
+    title: 'Utilità & Numeri',
+    category: 'Servizi',
+    accent: 'neutral',
+    updatedAt: 'Guida servizio',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Numeri utili',
+        blocks: [
+          { type: 'kicker', text: 'Pubblica Utilità · Italia' },
+          { type: 'headline', text: 'Contatti nazionali di emergenza', size: 'md' },
+          {
+            type: 'data-table',
+            headers: ['Servizio', 'Ambito', 'Numero'],
+            rows: [
+              { col1: 'Emergenze', col2: 'Numero Unico UE', col3: '112', highlight: true },
+              { col1: 'Antincendio', col2: 'Vigili del Fuoco', col3: '115' },
+              { col1: 'Sanitario', col2: 'Emergenza sanitaria', col3: '118' },
+              { col1: 'Guardia Cost.', col2: 'Soccorso in mare', col3: '1530' },
+              { col1: 'Ambiente', col2: 'Emergenze ambientali', col3: '1515' },
+              { col1: 'Viabilità', col2: 'CCISS Viaggiare Inf.', col3: '1518' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 640,
+    title: 'Viabilità & Traffico',
+    category: 'Mobilità',
+    accent: 'amber',
+    updatedAt: 'Guida servizio',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Indice', page: 100 },
+      { color: 'green', label: 'Utilità', page: 600 },
+      { color: 'yellow', label: 'Meteo', page: 700 },
+      { color: 'blue', label: 'Borsa', page: 300 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Mobilità',
+        blocks: [
+          { type: 'kicker', text: 'Viabilità · Pagina 640' },
+          { type: 'headline', text: 'Riferimenti traffico e trasporti', size: 'md' },
+          {
+            type: 'data-table',
+            headers: ['Canale', 'Copertura', 'Riferimento'],
+            rows: [
+              { col1: 'CCISS', col2: 'Autostrade e statali', col3: '1518', highlight: true },
+              { col1: 'Meteo', col2: 'Condizioni strade', col3: 'Pag. 700' },
+              { col1: 'Emergenze', col2: 'Soccorso stradale', col3: '112' },
+              { col1: 'Sottotitoli', col2: 'Guida accessibilità', col3: 'Pag. 777' },
+            ],
+          },
+          { type: 'divider' },
+          {
+            type: 'note',
+            label: 'Verifica prima di partire',
+            text: 'Per il bollettino autostradale in tempo reale e i lavori in corso consulta il portale ufficiale CCISS Viaggiare Informati.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 700,
+    title: 'Meteo Italia',
+    category: 'Previsioni',
+    accent: 'amber',
+    updatedAt: 'Edizione locale',
+    source: 'Open-Meteo',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Nord', page: 701 },
+      { color: 'green', label: 'Centro', page: 702 },
+      { color: 'yellow', label: 'Sud', page: 703 },
+      { color: 'blue', label: 'Indice', page: 100 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Meteo Italia',
+        blocks: [
+          { type: 'kicker', text: 'Meteo Italia · Pagina 700' },
+          { type: 'headline', text: 'Dati meteorologici in attesa di connessione', size: 'md' },
+          {
+            type: 'paragraph',
+            text: '701 Nord · 702 Centro · 703 Sud e Isole. Con rete attiva vengono mostrati i valori reali Open-Meteo.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    number: 701,
+    title: 'Meteo Nord',
+    category: 'Previsioni',
+    accent: 'amber',
+    updatedAt: 'Edizione locale',
+    source: 'Open-Meteo',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Italia', page: 700 },
+      { color: 'green', label: 'Centro', page: 702 },
+      { color: 'yellow', label: 'Sud', page: 703 },
+      { color: 'blue', label: 'Indice', page: 100 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Nord',
+        blocks: [
+          { type: 'kicker', text: 'Meteo Nord Italia · Pagina 701' },
+          { type: 'headline', text: 'Milano, Torino, Venezia, Bologna', size: 'md' },
+          { type: 'paragraph', text: 'Dati meteorologici reali in caricamento.' },
+        ],
+      },
+    ],
+  },
+  {
+    number: 702,
+    title: 'Meteo Centro',
+    category: 'Previsioni',
+    accent: 'amber',
+    updatedAt: 'Edizione locale',
+    source: 'Open-Meteo',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Nord', page: 701 },
+      { color: 'green', label: 'Italia', page: 700 },
+      { color: 'yellow', label: 'Sud', page: 703 },
+      { color: 'blue', label: 'Indice', page: 100 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Centro',
+        blocks: [
+          { type: 'kicker', text: 'Meteo Centro Italia · Pagina 702' },
+          { type: 'headline', text: 'Firenze, Roma, Ancona, Perugia', size: 'md' },
+          { type: 'paragraph', text: 'Dati meteorologici reali in caricamento.' },
+        ],
+      },
+    ],
+  },
+  {
+    number: 703,
+    title: 'Meteo Sud & Isole',
+    category: 'Previsioni',
+    accent: 'amber',
+    updatedAt: 'Edizione locale',
+    source: 'Open-Meteo',
+    isLive: false,
+    shortcuts: [
+      { color: 'red', label: 'Nord', page: 701 },
+      { color: 'green', label: 'Centro', page: 702 },
+      { color: 'yellow', label: 'Italia', page: 700 },
+      { color: 'blue', label: 'Indice', page: 100 },
+    ],
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Sud',
+        blocks: [
+          { type: 'kicker', text: 'Meteo Sud e Isole · Pagina 703' },
+          { type: 'headline', text: 'Napoli, Bari, Palermo, Cagliari', size: 'md' },
+          { type: 'paragraph', text: 'Dati meteorologici reali in caricamento.' },
+        ],
+      },
+    ],
+  },
+  {
+    number: 777,
+    title: 'Sottotitoli & Guida',
+    category: 'Accessibilità',
+    accent: 'cyan',
+    updatedAt: 'Ray D Televideo',
+    source: 'Ray D Redazione',
+    isLive: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    subpages: [
+      {
+        number: 1,
+        total: 1,
+        heading: 'Sottotitoli',
+        blocks: [
+          { type: 'kicker', text: 'Pagina 777 · Sottotitoli e Accessibilità' },
+          { type: 'headline', text: 'Leggibilità elevata e comandi rapidi', size: 'md' },
+          {
+            type: 'paragraph',
+            text: 'La storica pagina 777 è dedicata ai sottotitoli e alla leggibilità. In Ray D Televideo puoi attivare dal menu il carattere "Grande" e scegliere il tema ad alto contrasto "Carta" o "Classico".',
+          },
+          { type: 'divider' },
+          {
+            type: 'data-table',
+            headers: ['Azione', 'Gesto / Tasto', 'Effetto'],
+            rows: [
+              { col1: 'Cambia pag.', col2: 'Swipe ← / →', col3: 'Succ. / Prec.', highlight: true },
+              { col1: 'Salta subito', col2: 'Tastierino 0–9', col3: 'Es. 7 0 0' },
+              { col1: 'Sottopagina', col2: 'Frecce ↑ / ↓', col3: '1/2, 2/2' },
+              { col1: 'Esporta', col2: 'Tasto Salva / S', col3: 'PNG e PDF' },
+              { col1: 'Preferiti', col2: 'Stella / B', col3: 'Pag. 800' },
+              { col1: 'Fullscreen', col2: 'Espandi / F', col3: 'Schermo intero' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+];

@@ -1,0 +1,6 @@
+{
+  "name": "Ray D Televideo",
+  "description": "Televideo moderno in formato 9:16 per dispositivi mobile con navigazione rapida a schermo intero, notizie, meteo, sport, economia ed esportazione in PNG e PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

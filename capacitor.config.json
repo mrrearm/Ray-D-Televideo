@@ -1,0 +1,20 @@
+{
+  "appId": "com.rayd.televideo",
+  "appName": "Ray D Televideo",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0b0d10",
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 900,
+      "backgroundColor": "#0b0d10",
+      "showSpinner": false
+    }
+  }
+}
