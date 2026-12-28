@@ -69,6 +69,160 @@
     color-scheme: dark;
   }
 
+  [data-theme="smeraldo"] {
+    --rtv-studio-bg: #040c0a;
+    --rtv-bg: #071411;
+    --rtv-surface: #0d211c;
+    --rtv-surface-hover: #132d26;
+    --rtv-border: rgba(52, 211, 153, 0.14);
+    --rtv-border-strong: rgba(52, 211, 153, 0.28);
+    --rtv-text: #ecf8f3;
+    --rtv-text-muted: #98bfb2;
+    --rtv-text-subtle: #628f80;
+    --rtv-accent: #34d399;
+    --rtv-accent-ink: #04120e;
+    --rtv-red: #fb7185;
+    --rtv-green: #34d399;
+    --rtv-yellow: #facc15;
+    --rtv-blue: #60a5fa;
+    --rtv-cyan: #2dd4bf;
+    --rtv-scrim: rgba(7, 20, 17, 0.9);
+    --rtv-shadow: 0 30px 90px -20px rgba(0, 0, 0, 0.9);
+    color-scheme: dark;
+  }
+
+  [data-theme="ambra"] {
+    --rtv-studio-bg: #0a0703;
+    --rtv-bg: #120d06;
+    --rtv-surface: #1c1409;
+    --rtv-surface-hover: #261b0c;
+    --rtv-border: rgba(255, 174, 51, 0.16);
+    --rtv-border-strong: rgba(255, 174, 51, 0.3);
+    --rtv-text: #ffeed2;
+    --rtv-text-muted: #c9a672;
+    --rtv-text-subtle: #8f7248;
+    --rtv-accent: #ffae33;
+    --rtv-accent-ink: #120d06;
+    --rtv-red: #ff6b57;
+    --rtv-green: #9dd977;
+    --rtv-yellow: #ffae33;
+    --rtv-blue: #f0c27d;
+    --rtv-cyan: #f59e0b;
+    --rtv-scrim: rgba(18, 13, 6, 0.92);
+    --rtv-shadow: 0 30px 90px -20px rgba(0, 0, 0, 0.92);
+    color-scheme: dark;
+  }
+
+  [data-theme="bordeaux"] {
+    --rtv-studio-bg: #0e0508;
+    --rtv-bg: #16090e;
+    --rtv-surface: #231018;
+    --rtv-surface-hover: #2e1520;
+    --rtv-border: rgba(244, 184, 96, 0.14);
+    --rtv-border-strong: rgba(244, 184, 96, 0.28);
+    --rtv-text: #faf1f3;
+    --rtv-text-muted: #caa3ae;
+    --rtv-text-subtle: #966f7a;
+    --rtv-accent: #f4b860;
+    --rtv-accent-ink: #16090e;
+    --rtv-red: #ff6b81;
+    --rtv-green: #4ade80;
+    --rtv-yellow: #f4b860;
+    --rtv-blue: #93c5fd;
+    --rtv-cyan: #5eead4;
+    --rtv-scrim: rgba(22, 9, 14, 0.9);
+    --rtv-shadow: 0 30px 90px -20px rgba(0, 0, 0, 0.92);
+    color-scheme: dark;
+  }
+
+  [data-theme="oceano"] {
+    --rtv-studio-bg: #030910;
+    --rtv-bg: #06101a;
+    --rtv-surface: #0c1b2b;
+    --rtv-surface-hover: #12263b;
+    --rtv-border: rgba(56, 189, 248, 0.16);
+    --rtv-border-strong: rgba(56, 189, 248, 0.3);
+    --rtv-text: #eef7ff;
+    --rtv-text-muted: #93b7d4;
+    --rtv-text-subtle: #5c83a3;
+    --rtv-accent: #38bdf8;
+    --rtv-accent-ink: #04101a;
+    --rtv-red: #fb7185;
+    --rtv-green: #2dd4bf;
+    --rtv-yellow: #fbbf24;
+    --rtv-blue: #38bdf8;
+    --rtv-cyan: #22d3ee;
+    --rtv-scrim: rgba(6, 16, 26, 0.92);
+    --rtv-shadow: 0 30px 90px -20px rgba(0, 0, 0, 0.92);
+    color-scheme: dark;
+  }
+
+  [data-theme="lavanda"] {
+    --rtv-studio-bg: #0a0710;
+    --rtv-bg: #120d1b;
+    --rtv-surface: #1c1429;
+    --rtv-surface-hover: #261b38;
+    --rtv-border: rgba(192, 132, 252, 0.15);
+    --rtv-border-strong: rgba(192, 132, 252, 0.3);
+    --rtv-text: #f5f0ff;
+    --rtv-text-muted: #b8a5d4;
+    --rtv-text-subtle: #826ea3;
+    --rtv-accent: #c084fc;
+    --rtv-accent-ink: #120d1b;
+    --rtv-red: #f472b6;
+    --rtv-green: #4ade80;
+    --rtv-yellow: #fcd34d;
+    --rtv-blue: #818cf8;
+    --rtv-cyan: #38bdf8;
+    --rtv-scrim: rgba(18, 13, 27, 0.92);
+    --rtv-shadow: 0 30px 90px -20px rgba(0, 0, 0, 0.92);
+    color-scheme: dark;
+  }
+
+  [data-theme="seppia"] {
+    --rtv-studio-bg: #e5d9c3;
+    --rtv-bg: #f3eadb;
+    --rtv-surface: #eae0cd;
+    --rtv-surface-hover: #e0d3bc;
+    --rtv-border: rgba(58, 40, 22, 0.12);
+    --rtv-border-strong: rgba(58, 40, 22, 0.22);
+    --rtv-text: #2a1d10;
+    --rtv-text-muted: #5c452e;
+    --rtv-text-subtle: #7d6449;
+    --rtv-accent: #8c4a1c;
+    --rtv-accent-ink: #fffaf2;
+    --rtv-red: #a33327;
+    --rtv-green: #2c6a43;
+    --rtv-yellow: #8f5c00;
+    --rtv-blue: #235080;
+    --rtv-cyan: #18646e;
+    --rtv-scrim: rgba(243, 234, 219, 0.92);
+    --rtv-shadow: 0 28px 80px -28px rgba(42, 29, 16, 0.28);
+    color-scheme: light;
+  }
+
+  [data-theme="grafite"] {
+    --rtv-studio-bg: #0e1014;
+    --rtv-bg: #14171c;
+    --rtv-surface: #1e222a;
+    --rtv-surface-hover: #272c36;
+    --rtv-border: rgba(241, 245, 249, 0.11);
+    --rtv-border-strong: rgba(241, 245, 249, 0.2);
+    --rtv-text: #f1f5f9;
+    --rtv-text-muted: #9aa5b4;
+    --rtv-text-subtle: #6d7787;
+    --rtv-accent: #fb7185;
+    --rtv-accent-ink: #14171c;
+    --rtv-red: #fb7185;
+    --rtv-green: #34d399;
+    --rtv-yellow: #fbbf24;
+    --rtv-blue: #60a5fa;
+    --rtv-cyan: #22d3ee;
+    --rtv-scrim: rgba(20, 23, 28, 0.92);
+    --rtv-shadow: 0 30px 90px -20px rgba(0, 0, 0, 0.88);
+    color-scheme: dark;
+  }
+
   html,
   body,
   #root {
@@ -114,13 +268,14 @@
   pointer-events: none;
 }
 
-[data-theme="carta"] .rtv-scanlines {
+[data-theme="carta"] .rtv-scanlines,
+[data-theme="seppia"] .rtv-scanlines {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0px,
     transparent 3px,
-    rgba(20, 23, 26, 0.03) 3px,
-    rgba(20, 23, 26, 0.03) 4px
+    rgba(20, 23, 26, 0.035) 3px,
+    rgba(20, 23, 26, 0.035) 4px
   );
 }
 

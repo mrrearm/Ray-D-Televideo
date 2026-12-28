@@ -1,4 +1,14 @@
-export type TeletextTheme = 'notte' | 'carta' | 'classico';
+export type TeletextTheme =
+  | 'notte'
+  | 'carta'
+  | 'classico'
+  | 'smeraldo'
+  | 'ambra'
+  | 'bordeaux'
+  | 'oceano'
+  | 'lavanda'
+  | 'seppia'
+  | 'grafite';
 export type FontScale = 'normale' | 'grande';
 export type AccentKey = 'amber' | 'red' | 'green' | 'blue' | 'cyan' | 'neutral';
 

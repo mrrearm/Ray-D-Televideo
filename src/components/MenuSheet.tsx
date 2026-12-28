@@ -1,11 +1,13 @@
 import {
+  Globe,
   Maximize2,
   Minimize2,
   RefreshCw,
   Star,
   X,
 } from 'lucide-react';
-import { AppPreferences, TeletextPage, TeletextTheme } from '../types/televideo';
+import { AppPreferences, TeletextPage } from '../types/televideo';
+import { THEME_LIST } from '../utils/themes';
 import { AppIcon } from './AppIcon';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -21,14 +23,9 @@ interface MenuSheetProps {
   onUpdatePreferences: (patch: Partial<AppPreferences>) => void;
   onToggleFullscreen: () => void;
   onRefresh: () => void;
+  onOpenRaiOriginal: (pageNumber: number) => void;
   onClose: () => void;
 }
-
-const THEMES: { id: TeletextTheme; label: string }[] = [
-  { id: 'notte', label: 'Notte' },
-  { id: 'carta', label: 'Carta' },
-  { id: 'classico', label: 'Classico' },
-];
 
 export function MenuSheet({
   pages,
@@ -42,6 +39,7 @@ export function MenuSheet({
   onUpdatePreferences,
   onToggleFullscreen,
   onRefresh,
+  onOpenRaiOriginal,
   onClose,
 }: MenuSheetProps) {
   const handleSelectPage = (pageNumber: number) => {
@@ -88,24 +86,42 @@ export function MenuSheet({
         {/* Display & Actions */}
         <div className="py-4 space-y-4 border-b border-[var(--rtv-border)]">
           <div>
-            <p className="font-mono-tv text-[11px] text-[var(--rtv-text-subtle)] mb-2">
-              Aspetto
-            </p>
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[var(--rtv-bg)] border border-[var(--rtv-border)]">
-              {THEMES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => onUpdatePreferences({ theme: t.id })}
-                  className={`min-h-[38px] rounded-lg text-[12.5px] font-medium transition-colors whitespace-nowrap ${
-                    preferences.theme === t.id
-                      ? 'bg-[var(--rtv-accent)] text-[var(--rtv-accent-ink)]'
-                      : 'text-[var(--rtv-text-muted)] hover:text-[var(--rtv-text)]'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
+            <div className="flex items-center justify-between mb-2">
+              <p className="font-mono-tv text-[11px] text-[var(--rtv-text-subtle)]">
+                Tema grafico ({THEME_LIST.length})
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {THEME_LIST.map((t) => {
+                const active = preferences.theme === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => onUpdatePreferences({ theme: t.id })}
+                    aria-pressed={active}
+                    className={`min-h-[38px] px-2.5 rounded-xl border text-[12px] font-medium flex items-center gap-2 transition-colors whitespace-nowrap ${
+                      active
+                        ? 'border-[var(--rtv-accent)] bg-[var(--rtv-bg)] text-[var(--rtv-accent)]'
+                        : 'border-[var(--rtv-border)] bg-[var(--rtv-bg)]/60 text-[var(--rtv-text-muted)] hover:bg-[var(--rtv-surface-hover)] hover:text-[var(--rtv-text)]'
+                    }`}
+                  >
+                    <span
+                      className="w-4 h-4 rounded-full shrink-0 border flex items-center justify-center"
+                      style={{
+                        backgroundColor: t.bg,
+                        borderColor: active ? t.accent : 'rgba(128,128,128,0.45)',
+                      }}
+                    >
+                      <span
+                        className="w-2 h-2 rounded-full"
+                        style={{ backgroundColor: t.accent }}
+                      />
+                    </span>
+                    <span className="truncate">{t.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -170,6 +186,18 @@ export function MenuSheet({
               <span>Aggiorna</span>
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              onOpenRaiOriginal(currentPageNumber);
+              onClose();
+            }}
+            className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--rtv-border)] bg-[var(--rtv-bg)] text-[12.5px] font-medium text-[var(--rtv-text)] hover:bg-[var(--rtv-surface-hover)] flex items-center justify-center gap-2 transition-colors"
+          >
+            <Globe className="w-4 h-4 text-[var(--rtv-accent)]" />
+            <span>Apri pag. {currentPageNumber} su Rai originale</span>
+          </button>
 
           <PWAInstallButton />
         </div>

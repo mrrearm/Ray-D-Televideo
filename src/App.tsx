@@ -18,17 +18,18 @@ import { ExportSheet } from './components/ExportSheet';
 import { MenuSheet } from './components/MenuSheet';
 import { NumericKeypad } from './components/NumericKeypad';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { RaiOriginalSheet } from './components/RaiOriginalSheet';
 import { TelevideoScreen } from './components/TelevideoScreen';
 import { FALLBACK_PAGES } from './data/fallbackPages';
 import { useOnlineStatus } from './hooks/usePWAInstall';
 import {
   AppPreferences,
   TeletextPage,
-  TeletextTheme,
   TelevideoPayload,
 } from './types/televideo';
 import { buildClientLivePayload, isNativeCapacitorApp } from './utils/clientLiveFeed';
 import { downloadPagePdf, downloadPagePng } from './utils/exportPage';
+import { THEME_LABELS, THEME_LIST, THEME_META_COLORS } from './utils/themes';
 
 const PREFS_KEY = 'ray-d-televideo-prefs-v1';
 const BOOKMARKS_KEY = 'ray-d-televideo-bookmarks-v3';
@@ -40,18 +41,6 @@ const DEFAULT_PREFS: AppPreferences = {
   scanlines: false,
   autoRotate: true,
   autoSync: true,
-};
-
-const THEME_OPTIONS: { id: TeletextTheme; label: string }[] = [
-  { id: 'notte', label: 'Notte' },
-  { id: 'carta', label: 'Carta' },
-  { id: 'classico', label: 'Classico' },
-];
-
-const THEME_META_COLOR: Record<TeletextTheme, string> = {
-  notte: '#0b0d10',
-  carta: '#f6f5f0',
-  classico: '#040812',
 };
 
 function readStorage<T>(key: string, fallback: T): T {
@@ -122,6 +111,7 @@ export default function App() {
   const [showKeypadSheet, setShowKeypadSheet] = useState(false);
   const [showExportSheet, setShowExportSheet] = useState(false);
   const [showMenuSheet, setShowMenuSheet] = useState(false);
+  const [raiOriginalPage, setRaiOriginalPage] = useState<number | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [clockLabel, setClockLabel] = useState(() => formatClock(new Date()));
@@ -141,7 +131,7 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', preferences.theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', THEME_META_COLOR[preferences.theme]);
+      meta.setAttribute('content', THEME_META_COLORS[preferences.theme]);
     }
     try {
       window.localStorage.setItem(PREFS_KEY, JSON.stringify(preferences));
@@ -233,7 +223,52 @@ export default function App() {
       ],
     };
 
-    return [...merged, favPage].sort((a, b) => a.number - b.number);
+    const alphaItems = [...merged, favPage]
+      .sort((a, b) => a.title.localeCompare(b.title, 'it'))
+      .map((p) => ({
+        page: p.number,
+        label: p.title,
+        detail: p.category,
+        accent: p.accent,
+      }));
+
+    const alphaItemsPerSub = 14;
+    const alphaChunks: (typeof alphaItems)[] = [];
+    for (let i = 0; i < alphaItems.length; i += alphaItemsPerSub) {
+      alphaChunks.push(alphaItems.slice(i, i + alphaItemsPerSub));
+    }
+
+    const indexAZPage: TeletextPage = {
+      number: 799,
+      title: 'Indice A–Z',
+      category: 'Indice',
+      accent: 'amber',
+      updatedAt: 'Locale',
+      source: 'Ray D Redazione',
+      isLive: false,
+      shortcuts: [
+        { color: 'red', label: 'Indice', page: 100 },
+        { color: 'green', label: 'Sport', page: 200 },
+        { color: 'yellow', label: 'Prog. TV', page: 500 },
+        { color: 'blue', label: 'Preferiti', page: 800 },
+      ],
+      subpages: alphaChunks.map((items, idx) => ({
+        number: idx + 1,
+        total: alphaChunks.length,
+        heading: `A–Z (${idx + 1}/${alphaChunks.length})`,
+        blocks: [
+          { type: 'kicker', text: `Indice Alfabetico · ${alphaItems.length} pagine` },
+          {
+            type: 'headline',
+            text: 'Tutte le pagine dalla A alla Z',
+            size: 'md',
+          },
+          { type: 'index', items },
+        ],
+      })),
+    };
+
+    return [...merged, indexAZPage, favPage].sort((a, b) => a.number - b.number);
   }, [livePages, bookmarks]);
 
   const currentPageIndex = useMemo(() => {
@@ -452,15 +487,19 @@ export default function App() {
         setCurrentPageNum(exact.number);
         setSubpageIndex(0);
         setPageBuffer('');
+        setRaiOriginalPage(null);
         return;
       }
-      // Smart section fallback: jump to the closest preceding page in the same block
-      const preceding = [...allPages].reverse().find((p) => p.number < num);
-      const target = preceding || allPages[0];
-      setCurrentPageNum(target.number);
+      if (num >= 100 && num <= 899) {
+        setPageBuffer('');
+        setRaiOriginalPage(num);
+        notify(`Pag. ${num} aperta in vista Rai originale`);
+        return;
+      }
+      setCurrentPageNum(100);
       setSubpageIndex(0);
       setPageBuffer('');
-      notify(`Sezione ${num} → aperta pag. ${target.number} (${target.title})`);
+      notify(`Numero fuori intervallo (100–899) → pag. 100`);
     },
     [allPages, notify]
   );
@@ -640,6 +679,7 @@ export default function App() {
           setShowKeypadSheet(false);
           setShowExportSheet(false);
           setShowMenuSheet(false);
+          setRaiOriginalPage(null);
           setPageBuffer('');
           if (isFullscreen && !document.fullscreenElement) {
             setIsFullscreen(false);
@@ -948,21 +988,41 @@ export default function App() {
 
             {/* Preferences */}
             <div className="space-y-3 pt-4 border-t border-[var(--rtv-border)]">
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[var(--rtv-surface)] border border-[var(--rtv-border)]">
-                {THEME_OPTIONS.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => updatePreferences({ theme: t.id })}
-                    className={`min-h-[34px] rounded-lg text-[11.5px] font-medium transition-colors whitespace-nowrap ${
-                      preferences.theme === t.id
-                        ? 'bg-[var(--rtv-bg)] text-[var(--rtv-accent)]'
-                        : 'text-[var(--rtv-text-muted)] hover:text-[var(--rtv-text)]'
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="font-mono-tv text-[10.5px] text-[var(--rtv-text-subtle)]">
+                    Tema ({THEME_LIST.length})
+                  </span>
+                  <span className="font-mono-tv text-[10.5px] text-[var(--rtv-accent)] truncate max-w-[140px]">
+                    {THEME_LABELS[preferences.theme]}
+                  </span>
+                </div>
+                <div className="grid grid-cols-5 gap-1.5 p-1.5 rounded-xl bg-[var(--rtv-surface)] border border-[var(--rtv-border)]">
+                  {THEME_LIST.map((t) => {
+                    const active = preferences.theme === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => updatePreferences({ theme: t.id })}
+                        title={t.label}
+                        aria-label={`Tema ${t.label}`}
+                        aria-pressed={active}
+                        className={`h-8 rounded-lg flex items-center justify-center border transition-transform active:scale-95 ${
+                          active
+                            ? 'border-[var(--rtv-accent)] ring-1 ring-[var(--rtv-accent)]/50'
+                            : 'border-[var(--rtv-border)] hover:border-[var(--rtv-border-strong)]'
+                        }`}
+                        style={{ backgroundColor: t.bg }}
+                      >
+                        <span
+                          className="w-3 h-3 rounded-full"
+                          style={{ backgroundColor: t.accent }}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="grid grid-cols-3 gap-1.5">
@@ -1062,7 +1122,17 @@ export default function App() {
           onUpdatePreferences={updatePreferences}
           onToggleFullscreen={handleToggleFullscreen}
           onRefresh={() => fetchLive(true)}
+          onOpenRaiOriginal={(num) => setRaiOriginalPage(num)}
           onClose={() => setShowMenuSheet(false)}
+        />
+      )}
+
+      {/* Hybrid Iframe Fallback: Televideo Rai originale */}
+      {raiOriginalPage !== null && (
+        <RaiOriginalSheet
+          pageNumber={raiOriginalPage}
+          onChangePage={setRaiOriginalPage}
+          onClose={() => setRaiOriginalPage(null)}
         />
       )}
 

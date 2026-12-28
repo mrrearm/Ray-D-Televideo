@@ -16,6 +16,7 @@ import {
   renderPageToCanvas,
   sharePagePng,
 } from '../utils/exportPage';
+import { THEME_LABELS } from '../utils/themes';
 
 interface ExportSheetProps {
   page: TeletextPage;
@@ -230,7 +231,7 @@ export function ExportSheet({
 
         <p className="mt-3 text-center text-[11px] text-[var(--rtv-text-subtle)] flex items-center justify-center gap-1.5">
           <Download className="w-3 h-3" />
-          Tema attivo: {theme === 'notte' ? 'Notte' : theme === 'carta' ? 'Carta' : 'Classico'}
+          Tema attivo: {THEME_LABELS[theme]}
         </p>
       </div>
     </div>

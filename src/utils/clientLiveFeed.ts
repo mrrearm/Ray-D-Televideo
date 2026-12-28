@@ -1,4 +1,4 @@
-import {
+import type {
   AccentKey,
   CurrencyRow,
   FastextShortcut,
@@ -7,6 +7,24 @@ import {
   TelevideoPayload,
   WeatherCityRow,
 } from '../types/televideo';
+import {
+  CORE_RSS_FEEDS,
+  DEFAULT_SHORTCUTS,
+  ITALIAN_CITIES,
+  ITALIAN_SEA_POINTS,
+  MEDIASET_CHANNELS,
+  METEO_SHORTCUTS,
+  OROSCOPO_RSS_URL,
+  RAI_CHANNELS,
+  REGION_SHORTCUTS,
+  REGIONAL_RSS_FEEDS,
+  SOCCER_LEAGUES,
+  SPORT_SHORTCUTS,
+  TV_SHORTCUTS,
+  WMO_LABELS,
+  describeAqi,
+  describeWaveHeight,
+} from './liveConstants';
 
 interface RssItem {
   title: string;
@@ -15,6 +33,43 @@ interface RssItem {
   link: string;
   source: string;
   timeFormatted: string;
+}
+
+interface SeaRow {
+  sea: string;
+  heightM: number;
+  periodS: number;
+  state: string;
+}
+
+interface AirRow {
+  city: string;
+  aqi: number;
+  pm10: number;
+  pm25: number;
+  state: string;
+}
+
+interface F1Row {
+  rank: number;
+  name: string;
+  points: number;
+}
+
+interface NbaRow {
+  rank: number;
+  team: string;
+  wins: number;
+  losses: number;
+  pct: string;
+}
+
+interface CryptoRow {
+  symbol: string;
+  name: string;
+  priceEur: string;
+  change24h: string;
+  isPositive: boolean;
 }
 
 interface StandingRow {
@@ -37,59 +92,28 @@ interface MatchRow {
   isLiveOrFinal: boolean;
 }
 
-type FeedKey =
-  | 'top'
-  | 'politica'
-  | 'esteri'
-  | 'cronaca'
-  | 'economia'
-  | 'sport'
-  | 'calcio'
-  | 'cultura'
-  | 'scienza'
-  | 'ambiente'
-  | 'raiTop';
+interface TvProgramRow {
+  time: string;
+  title: string;
+  info: string;
+  isNow: boolean;
+}
+
+interface OnAirRow {
+  channel: string;
+  hour: string;
+  current: string;
+}
+
+interface HoroscopeSign {
+  sign: string;
+  text: string;
+  link?: string;
+}
 
 interface CapacitorGlobal {
   isNativePlatform?: () => boolean;
 }
-
-const ITALIAN_CITIES: Array<{ city: string; area: 'Nord' | 'Centro' | 'Sud'; lat: number; lon: number }> = [
-  { city: 'Milano', area: 'Nord', lat: 45.4642, lon: 9.19 },
-  { city: 'Torino', area: 'Nord', lat: 45.0703, lon: 7.6869 },
-  { city: 'Venezia', area: 'Nord', lat: 45.4408, lon: 12.3155 },
-  { city: 'Bologna', area: 'Nord', lat: 44.4949, lon: 11.3426 },
-  { city: 'Firenze', area: 'Centro', lat: 43.7696, lon: 11.2558 },
-  { city: 'Roma', area: 'Centro', lat: 41.9028, lon: 12.4964 },
-  { city: 'Ancona', area: 'Centro', lat: 43.6158, lon: 13.5189 },
-  { city: 'Perugia', area: 'Centro', lat: 43.1107, lon: 12.3908 },
-  { city: 'Napoli', area: 'Sud', lat: 40.8518, lon: 14.2681 },
-  { city: 'Bari', area: 'Sud', lat: 41.1171, lon: 16.8719 },
-  { city: 'Palermo', area: 'Sud', lat: 38.1157, lon: 13.3615 },
-  { city: 'Cagliari', area: 'Sud', lat: 39.2238, lon: 9.1217 },
-];
-
-const WMO_LABELS: Record<number, string> = {
-  0: 'Sereno',
-  1: 'Poco nuvoloso',
-  2: 'Parz. nuvoloso',
-  3: 'Coperto',
-  45: 'Nebbia',
-  48: 'Nebbia gelata',
-  51: 'Pioviggine',
-  53: 'Pioggia debole',
-  55: 'Pioggia fitta',
-  61: 'Pioggia leggera',
-  63: 'Pioggia moderata',
-  65: 'Pioggia forte',
-  71: 'Neve debole',
-  73: 'Neve moderata',
-  75: 'Neve intensa',
-  80: 'Rovesci deboli',
-  81: 'Rovesci',
-  82: 'Rovesci forti',
-  95: 'Temporale',
-};
 
 const TEAM_NAME_MAP: Record<string, string> = {
   'Inter Milan': 'Inter',
@@ -104,44 +128,58 @@ const TEAM_NAME_MAP: Record<string, string> = {
   'Manchester United': 'Man Utd',
   'Atletico Madrid': 'Atletico',
   'Borussia Dortmund': 'Dortmund',
+  'Red Bull Leipzig': 'Lipsia',
+  'RB Leipzig': 'Lipsia',
 };
 
-const RSS_FEEDS: Record<FeedKey, { url: string; source: string }> = {
-  top: { url: 'https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml', source: 'ANSA' },
-  politica: { url: 'https://www.ansa.it/sito/notizie/politica/politica_rss.xml', source: 'ANSA' },
-  esteri: { url: 'https://www.ansa.it/sito/notizie/mondo/mondo_rss.xml', source: 'ANSA' },
-  cronaca: { url: 'https://www.ansa.it/sito/notizie/cronaca/cronaca_rss.xml', source: 'ANSA' },
-  economia: { url: 'https://www.ansa.it/sito/notizie/economia/economia_rss.xml', source: 'ANSA' },
-  sport: { url: 'https://www.ansa.it/sito/notizie/sport/sport_rss.xml', source: 'ANSA' },
-  calcio: { url: 'https://www.ansa.it/sito/notizie/sport/calcio/calcio_rss.xml', source: 'ANSA' },
-  cultura: { url: 'https://www.ansa.it/sito/notizie/cultura/cultura_rss.xml', source: 'ANSA' },
-  scienza: { url: 'https://www.ansa.it/sito/notizie/tecnologia/tecnologia_rss.xml', source: 'ANSA' },
-  ambiente: { url: 'https://www.ansa.it/canale_ambiente/notizie/ambiente_rss.xml', source: 'ANSA' },
-  raiTop: { url: 'https://www.rainews.it/rss/tutti', source: 'RaiNews' },
+const ITALIAN_HTML_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  agrave: 'à',
+  Agrave: 'À',
+  egrave: 'è',
+  Egrave: 'È',
+  eacute: 'é',
+  Eacute: 'É',
+  igrave: 'ì',
+  Igrave: 'Ì',
+  ograve: 'ò',
+  Ograve: 'Ò',
+  ugrave: 'ù',
+  Ugrave: 'Ù',
+  rsquo: '’',
+  lsquo: '‘',
+  rdquo: '”',
+  ldquo: '“',
+  hellip: '…',
+  ndash: '–',
+  mdash: '—',
+  deg: '°',
+  euro: '€',
+  laquo: '«',
+  raquo: '»',
 };
 
-const DEFAULT_SHORTCUTS: FastextShortcut[] = [
-  { color: 'red', label: "Ultim'Ora", page: 101 },
-  { color: 'green', label: 'Sport', page: 200 },
-  { color: 'yellow', label: 'Meteo', page: 700 },
-  { color: 'blue', label: 'Borsa', page: 300 },
-];
-
-const SPORT_SHORTCUTS: FastextShortcut[] = [
-  { color: 'red', label: 'Calcio', page: 201 },
-  { color: 'green', label: 'Classifica', page: 203 },
-  { color: 'yellow', label: 'Risultati', page: 202 },
-  { color: 'blue', label: 'Altri', page: 260 },
-];
-
-// Keep last good result per source in memory so a transient glitch never blanks a live page
-const lastGoodRss: Partial<Record<FeedKey, RssItem[]>> = {};
+// In-memory retention so a transient hiccup never blanks already-loaded pages
+const lastGoodRss = new Map<string, RssItem[]>();
+const lastGoodLeagues = new Map<string, { season: string; rows: StandingRow[] }>();
+const lastGoodRaiTv = new Map<number, TvProgramRow[]>();
+const lastGoodMediasetTv = new Map<number, TvProgramRow[]>();
+let lastGoodScoreboard: MatchRow[] = [];
+let lastGoodCoppaItalia: MatchRow[] = [];
+let lastGoodF1: { drivers: F1Row[]; constructors: F1Row[] } = { drivers: [], constructors: [] };
+let lastGoodNba: { east: NbaRow[]; west: NbaRow[] } = { east: [], west: [] };
+let lastGoodOnAir: OnAirRow[] = [];
 let lastGoodWeather: WeatherCityRow[] = [];
+let lastGoodMarine: SeaRow[] = [];
+let lastGoodAir: AirRow[] = [];
 let lastGoodCurrencies: { date: string; rates: CurrencyRow[] } = { date: '', rates: [] };
-let lastGoodSerieAStandings: { season: string; rows: StandingRow[] } = { season: '', rows: [] };
-let lastGoodSerieAScoreboard: MatchRow[] = [];
-let lastGoodSerieBStandings: { season: string; rows: StandingRow[] } = { season: '', rows: [] };
-let lastGoodChampionsStandings: { season: string; rows: StandingRow[] } = { season: '', rows: [] };
+let lastGoodCrypto: CryptoRow[] = [];
+let lastGoodHoroscope: HoroscopeSign[] = [];
 
 export function isNativeCapacitorApp(): boolean {
   if (typeof window === 'undefined') return false;
@@ -163,23 +201,16 @@ function cleanTeamName(raw: string): string {
 function decodeHtmlEntities(input: string): string {
   return input
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&#x27;|&apos;/g, "'")
-    .replace(/&nbsp;/g, ' ')
     .replace(/&#(\d+);/g, (_, code) => {
       const n = Number(code);
       return Number.isFinite(n) ? String.fromCharCode(n) : '';
-    });
+    })
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/&([a-zA-Z]+);/g, (full, name: string) => ITALIAN_HTML_ENTITIES[name] ?? full);
 }
 
 function stripHtml(text: string): string {
-  return decodeHtmlEntities(text)
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return decodeHtmlEntities(text).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 function formatItalianTime(dateInput: string | Date): string {
@@ -221,14 +252,57 @@ function formatItalianDateTime(date: Date): string {
     .replace(/\./g, '');
 }
 
+function getItalianDateSlug(date: Date): string {
+  const parts = new Intl.DateTimeFormat('it-IT', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'Europe/Rome',
+  }).formatToParts(date);
+  const d = parts.find((p) => p.type === 'day')?.value || '01';
+  const m = parts.find((p) => p.type === 'month')?.value || '01';
+  const y = parts.find((p) => p.type === 'year')?.value || '2026';
+  return `${d}-${m}-${y}`;
+}
+
+function getItalianMinutesNow(date: Date): number {
+  const parts = new Intl.DateTimeFormat('it-IT', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Europe/Rome',
+  }).formatToParts(date);
+  const h = Number(parts.find((p) => p.type === 'hour')?.value ?? 0) % 24;
+  const m = Number(parts.find((p) => p.type === 'minute')?.value ?? 0);
+  return h * 60 + m;
+}
+
+function parseHhMmToMinutes(hhmm: string): number {
+  const m = hhmm.match(/(\d{1,2}):(\d{2})/);
+  if (!m) return -1;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+function formatDurationShort(duration: string): string {
+  if (!duration) return '';
+  const parts = duration.split(':').map(Number);
+  if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
+    const mins = parts[0] * 60 + parts[1];
+    return mins > 0 ? `${mins}'` : '';
+  }
+  return '';
+}
+
+function truncateLabel(text: string, maxLen = 28): string {
+  const cleaned = text.replace(/\s+/g, ' ').trim();
+  if (cleaned.length <= maxLen) return cleaned;
+  return `${cleaned.slice(0, maxLen - 1).trim()}…`;
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
-/**
- * Compatible timeout wrapper for all Android WebView versions
- * (older WebViews lack AbortSignal.timeout()).
- */
 async function fetchWithTimeout(
   url: string,
   options: RequestInit = {},
@@ -236,46 +310,40 @@ async function fetchWithTimeout(
 ): Promise<Response> {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   let timerId: number | null = null;
-
   const timeoutPromise = new Promise<never>((_, reject) => {
     timerId = window.setTimeout(() => {
       controller?.abort();
-      reject(new Error(`Timeout after ${timeoutMs}ms`));
+      reject(new Error(`Timeout ${timeoutMs}ms`));
     }, timeoutMs);
   });
-
   try {
-    const fetchPromise = fetch(url, {
-      ...options,
-      ...(controller ? { signal: controller.signal } : {}),
-    });
-    return await Promise.race([fetchPromise, timeoutPromise]);
+    return await Promise.race([
+      fetch(url, { ...options, ...(controller ? { signal: controller.signal } : {}) }),
+      timeoutPromise,
+    ]);
   } finally {
     if (timerId !== null) window.clearTimeout(timerId);
   }
 }
 
 function extractXmlTag(block: string, tag: string): string {
-  const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, 'i');
+  const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, 'i');
   const match = block.match(re);
   return match ? match[1] : '';
 }
 
 function parseRssXml(xml: string, source: string, limit: number): RssItem[] {
-  const parsedItems: RssItem[] = [];
-
+  const out: RssItem[] = [];
   try {
     const doc = new DOMParser().parseFromString(xml, 'text/xml');
-    const parseErr = doc.querySelector('parsererror');
-    if (!parseErr) {
-      const nodes = Array.from(doc.querySelectorAll('item')).slice(0, limit);
-      for (const node of nodes) {
+    if (!doc.querySelector('parsererror')) {
+      for (const node of Array.from(doc.querySelectorAll('item')).slice(0, limit)) {
         const title = stripHtml(node.querySelector('title')?.textContent || '');
         if (!title) continue;
         const desc = stripHtml(node.querySelector('description')?.textContent || '').slice(0, 240);
         const pubDate = node.querySelector('pubDate')?.textContent || '';
         const link = (node.querySelector('link')?.textContent || '').trim();
-        parsedItems.push({
+        out.push({
           title,
           description: desc || 'Leggi gli aggiornamenti nella sezione dedicata di Ray D Televideo.',
           pubDate,
@@ -284,13 +352,11 @@ function parseRssXml(xml: string, source: string, limit: number): RssItem[] {
           timeFormatted: pubDate ? formatItalianTime(pubDate) : '--:--',
         });
       }
-      if (parsedItems.length > 0) return parsedItems;
+      if (out.length > 0) return out;
     }
   } catch {
-    // fallback regex parser below
+    // regex fallback below
   }
-
-  // Regex fallback for mildly malformed XML items
   const matches = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
   for (const block of matches.slice(0, limit)) {
     const title = stripHtml(extractXmlTag(block, 'title'));
@@ -298,7 +364,7 @@ function parseRssXml(xml: string, source: string, limit: number): RssItem[] {
     const desc = stripHtml(extractXmlTag(block, 'description')).slice(0, 240);
     const pubDate = stripHtml(extractXmlTag(block, 'pubDate'));
     const link = stripHtml(extractXmlTag(block, 'link'));
-    parsedItems.push({
+    out.push({
       title,
       description: desc || 'Leggi gli aggiornamenti nella sezione dedicata di Ray D Televideo.',
       pubDate,
@@ -307,88 +373,67 @@ function parseRssXml(xml: string, source: string, limit: number): RssItem[] {
       timeFormatted: pubDate ? formatItalianTime(pubDate) : '--:--',
     });
   }
-  return parsedItems;
+  return out;
 }
 
-async function fetchRssDirectXml(feedKey: FeedKey, limit: number): Promise<RssItem[]> {
-  const feed = RSS_FEEDS[feedKey];
-  try {
-    const res = await fetchWithTimeout(
-      feed.url,
-      {
-        headers: {
-          Accept: 'application/rss+xml, application/xml, text/xml, */*',
-        },
-      },
-      4500
-    );
-    if (!res.ok) return [];
-    const xml = await res.text();
-    return parseRssXml(xml, feed.source, limit);
-  } catch {
-    return [];
-  }
-}
-
-async function fetchRssViaRss2Json(feedKey: FeedKey, limit: number, retryOn429 = true): Promise<RssItem[]> {
-  const feed = RSS_FEEDS[feedKey];
-  const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`;
-  try {
-    const res = await fetchWithTimeout(apiUrl, {}, 4000);
-    if (res.status === 429 && retryOn429) {
-      await sleep(750);
-      return fetchRssViaRss2Json(feedKey, limit, false);
-    }
-    if (!res.ok) return [];
-    const json = (await res.json()) as {
-      status?: string;
-      items?: Array<{ title?: string; description?: string; pubDate?: string; link?: string }>;
-    };
-    if (json.status === 'ok' && Array.isArray(json.items) && json.items.length > 0) {
-      return json.items
-        .slice(0, limit)
-        .map((it) => ({
-          title: stripHtml(it.title || ''),
-          description:
-            stripHtml(it.description || '').slice(0, 240) ||
-            'Leggi gli aggiornamenti nella sezione dedicata di Ray D Televideo.',
-          pubDate: it.pubDate || '',
-          link: it.link || '',
-          source: feed.source,
-          timeFormatted: it.pubDate ? formatItalianTime(it.pubDate) : '--:--',
-        }))
-        .filter((it) => Boolean(it.title));
-    }
-  } catch {
-    // caller falls back to cache
-  }
-  return [];
-}
-
-async function fetchRssSmart(feedKey: FeedKey, limit = 8): Promise<RssItem[]> {
-  // Inside Android APK with CapacitorHttp enabled: direct XML fetch in ~80-150ms, zero CORS / zero 429!
+async function fetchRssSmart(key: string, url: string, source: string, limit = 6): Promise<RssItem[]> {
   if (isNativeCapacitorApp()) {
-    const direct = await fetchRssDirectXml(feedKey, limit);
-    if (direct.length > 0) {
-      lastGoodRss[feedKey] = direct;
-      return direct;
+    try {
+      const res = await fetchWithTimeout(
+        url,
+        { headers: { Accept: 'application/rss+xml, application/xml, text/xml, */*' } },
+        4500
+      );
+      if (res.ok) {
+        const items = parseRssXml(await res.text(), source, limit);
+        if (items.length > 0) {
+          lastGoodRss.set(key, items);
+          return items;
+        }
+      }
+    } catch {
+      // fallback to rss2json
     }
-    // Single fallback through rss2json if direct request failed on a specific carrier DNS
-    const proxied = await fetchRssViaRss2Json(feedKey, limit, false);
-    if (proxied.length > 0) {
-      lastGoodRss[feedKey] = proxied;
-      return proxied;
-    }
-    return lastGoodRss[feedKey] || [];
   }
 
-  // On static web hosts (GitHub Pages): use rss2json with gentle 429 retry
-  const proxied = await fetchRssViaRss2Json(feedKey, limit, true);
-  if (proxied.length > 0) {
-    lastGoodRss[feedKey] = proxied;
-    return proxied;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}`;
+      const res = await fetchWithTimeout(apiUrl, {}, 4000);
+      if (res.status === 429 && attempt === 0) {
+        await sleep(700);
+        continue;
+      }
+      if (!res.ok) break;
+      const json = (await res.json()) as {
+        status?: string;
+        items?: Array<{ title?: string; description?: string; pubDate?: string; link?: string }>;
+      };
+      if (json.status === 'ok' && Array.isArray(json.items) && json.items.length > 0) {
+        const items = json.items
+          .slice(0, limit)
+          .map((it) => ({
+            title: stripHtml(it.title || ''),
+            description:
+              stripHtml(it.description || '').slice(0, 240) ||
+              'Leggi gli aggiornamenti nella sezione dedicata di Ray D Televideo.',
+            pubDate: it.pubDate || '',
+            link: it.link || '',
+            source,
+            timeFormatted: it.pubDate ? formatItalianTime(it.pubDate) : '--:--',
+          }))
+          .filter((it) => Boolean(it.title));
+        if (items.length > 0) {
+          lastGoodRss.set(key, items);
+          return items;
+        }
+      }
+      break;
+    } catch {
+      break;
+    }
   }
-  return lastGoodRss[feedKey] || [];
+  return lastGoodRss.get(key) || [];
 }
 
 async function fetchWeatherDirect(): Promise<WeatherCityRow[]> {
@@ -430,6 +475,154 @@ async function fetchWeatherDirect(): Promise<WeatherCityRow[]> {
   }
 }
 
+async function fetchMarineDirect(): Promise<SeaRow[]> {
+  try {
+    const lats = ITALIAN_SEA_POINTS.map((s) => s.lat).join(',');
+    const lons = ITALIAN_SEA_POINTS.map((s) => s.lon).join(',');
+    const url = `https://marine-api.open-meteo.com/v1/marine?latitude=${lats}&longitude=${lons}&current=wave_height,wave_period&timezone=Europe%2FRome`;
+    const res = await fetchWithTimeout(url, {}, 4500);
+    if (!res.ok) return lastGoodMarine;
+    const raw = (await res.json()) as Array<{
+      current?: { wave_height?: number; wave_period?: number };
+    }>;
+    if (!Array.isArray(raw)) return lastGoodMarine;
+    const rows = ITALIAN_SEA_POINTS.map((pt, idx) => {
+      const heightM = Number((raw[idx]?.current?.wave_height ?? 0).toFixed(2));
+      const periodS = Math.round(raw[idx]?.current?.wave_period ?? 0);
+      return { sea: pt.sea, heightM, periodS, state: describeWaveHeight(heightM) };
+    });
+    if (rows.length > 0) lastGoodMarine = rows;
+    return rows;
+  } catch {
+    return lastGoodMarine;
+  }
+}
+
+async function fetchAirQualityDirect(): Promise<AirRow[]> {
+  try {
+    const lats = ITALIAN_CITIES.map((c) => c.lat).join(',');
+    const lons = ITALIAN_CITIES.map((c) => c.lon).join(',');
+    const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lats}&longitude=${lons}&current=european_aqi,pm10,pm2_5`;
+    const res = await fetchWithTimeout(url, {}, 4500);
+    if (!res.ok) return lastGoodAir;
+    const raw = (await res.json()) as Array<{ current?: { european_aqi?: number; pm10?: number; pm2_5?: number } }>;
+    if (!Array.isArray(raw)) return lastGoodAir;
+    const rows = ITALIAN_CITIES.map((c, idx) => {
+      const aqi = Math.round(raw[idx]?.current?.european_aqi ?? 0);
+      return { city: c.city, aqi, pm10: Math.round(raw[idx]?.current?.pm10 ?? 0), pm25: Math.round(raw[idx]?.current?.pm2_5 ?? 0), state: describeAqi(aqi) };
+    });
+    if (rows.length > 0) lastGoodAir = rows;
+    return rows;
+  } catch {
+    return lastGoodAir;
+  }
+}
+
+async function fetchF1StandingsDirect(): Promise<{ drivers: F1Row[]; constructors: F1Row[] }> {
+  try {
+    const res = await fetchWithTimeout('https://site.api.espn.com/apis/v2/sports/racing/f1/standings', {}, 4500);
+    if (!res.ok) return lastGoodF1;
+    const data = (await res.json()) as {
+      children?: Array<{
+        name?: string;
+        standings?: {
+          entries?: Array<{
+            athlete?: { displayName?: string };
+            team?: { displayName?: string };
+            stats?: Array<{ name?: string; value?: number }>;
+          }>;
+        };
+      }>;
+    };
+    const parseGroup = (key: string, ptStat: string): F1Row[] => {
+      const grp = data.children?.find((c) => (c.name || '').toLowerCase().includes(key));
+      return (grp?.standings?.entries || [])
+        .map((e, idx) => {
+          const rank = e.stats?.find((s) => s.name === 'rank')?.value ?? idx + 1;
+          const pts = e.stats?.find((s) => s.name === ptStat || s.name === 'points')?.value ?? 0;
+          return { rank: Math.round(rank), name: e.athlete?.displayName || e.team?.displayName || 'N/D', points: Math.round(pts) };
+        })
+        .sort((a, b) => a.rank - b.rank);
+    };
+    const result = { drivers: parseGroup('driver', 'championshipPts'), constructors: parseGroup('constructor', 'points') };
+    if (result.drivers.length > 0 || result.constructors.length > 0) lastGoodF1 = result;
+    return result;
+  } catch {
+    return lastGoodF1;
+  }
+}
+
+async function fetchNbaStandingsDirect(): Promise<{ east: NbaRow[]; west: NbaRow[] }> {
+  try {
+    const res = await fetchWithTimeout('https://site.api.espn.com/apis/v2/sports/basketball/nba/standings', {}, 4500);
+    if (!res.ok) return lastGoodNba;
+    const data = (await res.json()) as {
+      children?: Array<{
+        name?: string;
+        standings?: {
+          entries?: Array<{
+            team?: { shortDisplayName?: string; displayName?: string };
+            stats?: Array<{ name?: string; value?: number }>;
+          }>;
+        };
+      }>;
+    };
+    const parseConf = (key: string): NbaRow[] => {
+      const grp = data.children?.find((c) => (c.name || '').toLowerCase().includes(key));
+      return (grp?.standings?.entries || [])
+        .map((e) => {
+          const wins = Math.round(e.stats?.find((s) => s.name === 'wins')?.value ?? 0);
+          const losses = Math.round(e.stats?.find((s) => s.name === 'losses')?.value ?? 0);
+          const pctVal = e.stats?.find((s) => s.name === 'winPercent')?.value ?? 0;
+          const seed = e.stats?.find((s) => s.name === 'playoffSeed')?.value ?? 99;
+          return { rank: Math.round(seed), team: e.team?.shortDisplayName || e.team?.displayName || 'N/D', wins, losses, pct: pctVal.toFixed(3) };
+        })
+        .sort((a, b) => a.rank - b.rank)
+        .map((r, i) => ({ ...r, rank: i + 1 }));
+    };
+    const result = { east: parseConf('east'), west: parseConf('west') };
+    if (result.east.length > 0 || result.west.length > 0) lastGoodNba = result;
+    return result;
+  } catch {
+    return lastGoodNba;
+  }
+}
+
+async function fetchCoppaItaliaDirect(): Promise<MatchRow[]> {
+  try {
+    const res = await fetchWithTimeout('https://site.api.espn.com/apis/site/v2/sports/soccer/ita.coppa_italia/scoreboard', {}, 4500);
+    if (!res.ok) return lastGoodCoppaItalia;
+    const data = (await res.json()) as {
+      events?: Array<{
+        date?: string;
+        status?: { type?: { state?: string; shortDetail?: string } };
+        competitions?: Array<{
+          competitors?: Array<{ homeAway?: string; score?: string; team?: { shortDisplayName?: string; name?: string } }>;
+        }>;
+      }>;
+    };
+    const rows = (data.events || []).map((ev) => {
+      const comps = ev.competitions?.[0]?.competitors || [];
+      const home = comps.find((c) => c.homeAway === 'home') || comps[0];
+      const away = comps.find((c) => c.homeAway === 'away') || comps[1];
+      const state = ev.status?.type?.state || 'pre';
+      const isLiveOrFinal = state === 'in' || state === 'post';
+      return {
+        dateLabel: formatItalianMatchDate(ev.date || ''),
+        home: cleanTeamName(home?.team?.shortDisplayName || home?.team?.name || 'Casa'),
+        away: cleanTeamName(away?.team?.shortDisplayName || away?.team?.name || 'Ospite'),
+        score: isLiveOrFinal ? `${home?.score ?? 0}-${away?.score ?? 0}` : 'vs',
+        status: state === 'post' ? 'Finale' : state === 'in' ? ev.status?.type?.shortDetail || 'In corso' : formatItalianMatchDate(ev.date || ''),
+        isLiveOrFinal,
+      };
+    });
+    if (rows.length > 0) lastGoodCoppaItalia = rows;
+    return rows;
+  } catch {
+    return lastGoodCoppaItalia;
+  }
+}
+
 async function fetchCurrenciesDirect(): Promise<{ date: string; rates: CurrencyRow[] }> {
   const labels: Record<string, string> = {
     USD: 'Dollaro USA',
@@ -441,27 +634,25 @@ async function fetchCurrenciesDirect(): Promise<{ date: string; rates: CurrencyR
     AUD: 'Dollaro Australiano',
     CNY: 'Yuan Cinese',
   };
-  const endpoints = [
+  for (const url of [
     'https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD,GBP,CHF,JPY,CAD,SEK,AUD,CNY',
     'https://api.frankfurter.app/latest?from=EUR&to=USD,GBP,CHF,JPY,CAD,SEK,AUD,CNY',
-  ];
-  for (const url of endpoints) {
+  ]) {
     try {
       const res = await fetchWithTimeout(url, {}, 4000);
       if (!res.ok) continue;
       const data = (await res.json()) as { date?: string; rates?: Record<string, number> };
       if (!data.rates) continue;
       const dateStr = data.date || '';
-      const rates: CurrencyRow[] = Object.entries(data.rates).map(([code, val]) => ({
+      const rates = Object.entries(data.rates).map(([code, val]) => ({
         pair: `EUR/${code}`,
         name: labels[code] || code,
         rate: code === 'JPY' ? val.toFixed(2) : val.toFixed(4),
         base: 'EUR',
         date: dateStr,
       }));
-      const result = { date: dateStr, rates };
-      if (rates.length > 0) lastGoodCurrencies = result;
-      return result;
+      lastGoodCurrencies = { date: dateStr, rates };
+      return lastGoodCurrencies;
     } catch {
       continue;
     }
@@ -469,18 +660,51 @@ async function fetchCurrenciesDirect(): Promise<{ date: string; rates: CurrencyR
   return lastGoodCurrencies;
 }
 
-async function fetchSoccerStandingsDirect(
-  leagueSlug: 'ita.1' | 'ita.2' | 'uefa.champions'
-): Promise<{ season: string; rows: StandingRow[] }> {
-  const fallback =
-    leagueSlug === 'ita.1'
-      ? lastGoodSerieAStandings
-      : leagueSlug === 'ita.2'
-        ? lastGoodSerieBStandings
-        : lastGoodChampionsStandings;
+async function fetchCryptoDirect(): Promise<CryptoRow[]> {
+  const defs = [
+    { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin' },
+    { id: 'ethereum', symbol: 'ETH', name: 'Ethereum' },
+    { id: 'solana', symbol: 'SOL', name: 'Solana' },
+    { id: 'ripple', symbol: 'XRP', name: 'Ripple' },
+    { id: 'cardano', symbol: 'ADA', name: 'Cardano' },
+  ];
   try {
     const res = await fetchWithTimeout(
-      `https://site.api.espn.com/apis/v2/sports/soccer/${leagueSlug}/standings`,
+      `https://api.coingecko.com/api/v3/simple/price?ids=${defs.map((d) => d.id).join(',')}&vs_currencies=eur&include_24hr_change=true`,
+      {},
+      4500
+    );
+    if (!res.ok) return lastGoodCrypto;
+    const data = (await res.json()) as Record<string, { eur?: number; eur_24h_change?: number }>;
+    const rows = defs
+      .filter((d) => typeof data[d.id]?.eur === 'number')
+      .map((d) => {
+        const price = data[d.id].eur ?? 0;
+        const chg = data[d.id].eur_24h_change ?? 0;
+        return {
+          symbol: d.symbol,
+          name: d.name,
+          priceEur: new Intl.NumberFormat('it-IT', {
+            style: 'currency',
+            currency: 'EUR',
+            maximumFractionDigits: price >= 100 ? 0 : 2,
+          }).format(price),
+          change24h: `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%`,
+          isPositive: chg >= 0,
+        };
+      });
+    if (rows.length > 0) lastGoodCrypto = rows;
+    return rows;
+  } catch {
+    return lastGoodCrypto;
+  }
+}
+
+async function fetchSoccerStandingsDirect(slug: string): Promise<{ season: string; rows: StandingRow[] }> {
+  const fallback = lastGoodLeagues.get(slug) || { season: '', rows: [] };
+  try {
+    const res = await fetchWithTimeout(
+      `https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings`,
       {},
       4500
     );
@@ -500,13 +724,10 @@ async function fetchSoccerStandingsDirect(
     const entries = child?.standings?.entries || [];
     const getStat = (stats: Array<{ name?: string; value?: number }> | undefined, name: string) =>
       Math.round(stats?.find((s) => s.name === name)?.value ?? 0);
-
-    const rows: StandingRow[] = entries
+    const rows = entries
       .map((entry, idx) => ({
         rank: getStat(entry.stats, 'rank') || idx + 1,
-        team: cleanTeamName(
-          entry.team?.shortDisplayName || entry.team?.name || entry.team?.displayName || 'Squadra'
-        ),
+        team: cleanTeamName(entry.team?.shortDisplayName || entry.team?.name || entry.team?.displayName || 'Squadra'),
         played: getStat(entry.stats, 'gamesPlayed'),
         wins: getStat(entry.stats, 'wins'),
         ties: getStat(entry.stats, 'ties'),
@@ -515,37 +736,28 @@ async function fetchSoccerStandingsDirect(
         points: getStat(entry.stats, 'points'),
       }))
       .sort((a, b) => a.rank - b.rank);
-
     const result = { season: child?.abbreviation || '', rows };
-    if (rows.length > 0) {
-      if (leagueSlug === 'ita.1') lastGoodSerieAStandings = result;
-      else if (leagueSlug === 'ita.2') lastGoodSerieBStandings = result;
-      else lastGoodChampionsStandings = result;
-    }
+    if (rows.length > 0) lastGoodLeagues.set(slug, result);
     return result;
   } catch {
     return fallback;
   }
 }
 
-async function fetchSoccerScoreboardDirect(leagueSlug: string): Promise<MatchRow[]> {
+async function fetchSoccerScoreboardDirect(slug: string): Promise<MatchRow[]> {
   try {
     const res = await fetchWithTimeout(
-      `https://site.api.espn.com/apis/site/v2/sports/soccer/${leagueSlug}/scoreboard`,
+      `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard`,
       {},
       4500
     );
-    if (!res.ok) return lastGoodSerieAScoreboard;
+    if (!res.ok) return lastGoodScoreboard;
     const data = (await res.json()) as {
       events?: Array<{
         date?: string;
         status?: { type?: { state?: string; shortDetail?: string } };
         competitions?: Array<{
-          competitors?: Array<{
-            homeAway?: string;
-            score?: string;
-            team?: { shortDisplayName?: string; name?: string };
-          }>;
+          competitors?: Array<{ homeAway?: string; score?: string; team?: { shortDisplayName?: string; name?: string } }>;
         }>;
       }>;
     };
@@ -560,29 +772,134 @@ async function fetchSoccerScoreboardDirect(leagueSlug: string): Promise<MatchRow
         home: cleanTeamName(home?.team?.shortDisplayName || home?.team?.name || 'Casa'),
         away: cleanTeamName(away?.team?.shortDisplayName || away?.team?.name || 'Ospite'),
         score: isLiveOrFinal ? `${home?.score ?? 0}-${away?.score ?? 0}` : 'vs',
-        status:
-          state === 'post'
-            ? 'Finale'
-            : state === 'in'
-              ? ev.status?.type?.shortDetail || 'In corso'
-              : formatItalianMatchDate(ev.date || ''),
+        status: state === 'post' ? 'Finale' : state === 'in' ? ev.status?.type?.shortDetail || 'In corso' : formatItalianMatchDate(ev.date || ''),
         isLiveOrFinal,
       };
     });
-    if (rows.length > 0) lastGoodSerieAScoreboard = rows;
+    if (rows.length > 0) lastGoodScoreboard = rows;
     return rows;
   } catch {
-    return lastGoodSerieAScoreboard;
+    return lastGoodScoreboard;
   }
+}
+
+async function fetchRaiOnAirDirect(): Promise<OnAirRow[]> {
+  try {
+    const res = await fetchWithTimeout('https://www.raiplay.it/palinsesto/onAir.json', {}, 4500);
+    if (!res.ok) return lastGoodOnAir;
+    const data = (await res.json()) as {
+      on_air?: Array<{ channel?: string; currentItem?: { hour?: string; name?: string } }>;
+    };
+    const allowed = new Set(RAI_CHANNELS.map((c) => c.channelKey));
+    const rows = (data.on_air || [])
+      .filter((ch) => ch.channel && allowed.has(ch.channel))
+      .map((ch) => ({
+        channel: String(ch.channel),
+        hour: ch.currentItem?.hour || '--:--',
+        current: stripHtml(ch.currentItem?.name || ''),
+      }));
+    if (rows.length > 0) lastGoodOnAir = rows;
+    return rows;
+  } catch {
+    return lastGoodOnAir;
+  }
+}
+
+async function fetchRaiChannelScheduleDirect(
+  slug: string,
+  channelKey: string,
+  pageNumber: number,
+  nowDate: Date
+): Promise<TvProgramRow[]> {
+  const fallback = lastGoodRaiTv.get(pageNumber) || [];
+  try {
+    const dateSlug = getItalianDateSlug(nowDate);
+    const res = await fetchWithTimeout(`https://www.raiplay.it/palinsesto/app/old/${slug}/${dateSlug}.json`, {}, 5000);
+    if (!res.ok) return fallback;
+    const data = (await res.json()) as Record<
+      string,
+      Array<{ palinsesto?: Array<{ programmi?: Array<{ timePublished?: string; name?: string; duration?: string }> }> }>
+    >;
+    const programmi = data[channelKey]?.[0]?.palinsesto?.[0]?.programmi || [];
+    const nowMin = getItalianMinutesNow(nowDate);
+    const parsed = programmi
+      .filter((p) => p.timePublished && p.name)
+      .map((p) => ({
+        time: String(p.timePublished),
+        title: stripHtml(p.name || '')
+          .replace(/\s*-\s*Puntata del\s+\d{2}\/\d{2}\/\d{4}/i, '')
+          .replace(/\s+del\s+\d{2}\/\d{2}\/\d{4}/i, '')
+          .trim(),
+        info: formatDurationShort(p.duration || ''),
+        startMin: parseHhMmToMinutes(p.timePublished || ''),
+      }));
+    let activeIdx = -1;
+    for (let i = 0; i < parsed.length; i++) {
+      if (parsed[i].startMin >= 0 && parsed[i].startMin <= nowMin) activeIdx = i;
+    }
+    const rows = parsed.map((p, idx) => ({ time: p.time, title: p.title, info: p.info, isNow: idx === activeIdx }));
+    if (rows.length > 0) lastGoodRaiTv.set(pageNumber, rows);
+    return rows;
+  } catch {
+    return fallback;
+  }
+}
+
+async function fetchMediasetScheduleDirect(
+  callSign: string,
+  pageNumber: number,
+  nowDate: Date
+): Promise<TvProgramRow[]> {
+  const fallback = lastGoodMediasetTv.get(pageNumber) || [];
+  try {
+    const nowMs = nowDate.getTime();
+    const url = `https://api-ott-prod-fe.mediaset.net/PROD/play/feed/allListingFeedEpg/v2.0?byListingTime=${nowMs - 3600000}~${nowMs + 18 * 3600000}&byCallSign=${callSign}`;
+    const res = await fetchWithTimeout(url, {}, 5000);
+    if (!res.ok) return fallback;
+    const data = (await res.json()) as {
+      response?: {
+        entries?: Array<{ listings?: Array<{ startTime?: number; endTime?: number; program?: Record<string, unknown> }> }>;
+      };
+    };
+    const listings = data.response?.entries?.[0]?.listings || [];
+    const rows = listings
+      .filter((l) => l.startTime && l.program)
+      .map((l) => {
+        const p = l.program || {};
+        const rawTitle =
+          (typeof p['mediasetprogram$brandTitle'] === 'string' && p['mediasetprogram$brandTitle']) ||
+          (typeof p['mediasetprogram$seriesTitle'] === 'string' && p['mediasetprogram$seriesTitle']) ||
+          (typeof p.title === 'string' && p.title) ||
+          'Programma';
+        const startMs = l.startTime || 0;
+        const endMs = l.endTime || 0;
+        const mins = endMs > startMs ? Math.round((endMs - startMs) / 60000) : 0;
+        return {
+          time: formatItalianTime(new Date(startMs)),
+          title: stripHtml(rawTitle).replace(/\s+\d{2}\/\d{2}\/\d{4}$/, '').replace(/\s*-\s*$/, '').trim(),
+          info: mins > 0 ? `${mins}'` : '',
+          isNow: startMs <= nowMs && nowMs < endMs,
+        };
+      });
+    if (rows.length > 0) lastGoodMediasetTv.set(pageNumber, rows);
+    return rows;
+  } catch {
+    return fallback;
+  }
+}
+
+async function fetchHoroscopeSmart(): Promise<HoroscopeSign[]> {
+  const items = await fetchRssSmart('__oroscopo__', OROSCOPO_RSS_URL, 'Il Messaggero', 12);
+  if (items.length > 0) {
+    lastGoodHoroscope = items.map((it) => ({ sign: it.title, text: it.description, link: it.link }));
+  }
+  return lastGoodHoroscope;
 }
 
 function buildNewsSubpages(items: RssItem[], leadKicker: string, perPage = 3): TeletextSubpage[] {
   const chunks: RssItem[][] = [];
-  for (let i = 0; i < items.length; i += perPage) {
-    chunks.push(items.slice(i, i + perPage));
-  }
+  for (let i = 0; i < items.length; i += perPage) chunks.push(items.slice(i, i + perPage));
   const total = Math.max(chunks.length, 1);
-
   return chunks.map((chunk, index) => {
     const blocks: TeletextSubpage['blocks'] = [];
     if (index === 0) {
@@ -616,12 +933,7 @@ function buildNewsSubpages(items: RssItem[], leadKicker: string, perPage = 3): T
         })),
       });
     }
-    return {
-      number: index + 1,
-      total,
-      heading: index === 0 ? 'In evidenza' : `Pagina ${index + 1}`,
-      blocks,
-    };
+    return { number: index + 1, total, heading: index === 0 ? 'In evidenza' : `Pagina ${index + 1}`, blocks };
   });
 }
 
@@ -635,20 +947,14 @@ function buildStandingsSubpages(
 ): TeletextSubpage[] {
   const sliced = rows.slice(0, limit);
   const chunks: StandingRow[][] = [];
-  for (let i = 0; i < sliced.length; i += chunkSize) {
-    chunks.push(sliced.slice(i, i + chunkSize));
-  }
+  for (let i = 0; i < sliced.length; i += chunkSize) chunks.push(sliced.slice(i, i + chunkSize));
   const total = Math.max(chunks.length, 1);
-
   return chunks.map((chunk, idx) => ({
     number: idx + 1,
     total,
     heading: `${chunk[0]?.rank ?? 1}–${chunk[chunk.length - 1]?.rank ?? chunk.length}`,
     blocks: [
-      {
-        type: 'kicker',
-        text: `${titleKicker} · Posizioni ${chunk[0]?.rank ?? 1}–${chunk[chunk.length - 1]?.rank ?? chunk.length}`,
-      },
+      { type: 'kicker', text: `${titleKicker} · Posizioni ${chunk[0]?.rank ?? 1}–${chunk[chunk.length - 1]?.rank ?? chunk.length}` },
       { type: 'headline', text: headline, size: 'md' },
       {
         type: 'data-table',
@@ -661,10 +967,66 @@ function buildStandingsSubpages(
         })),
       },
       ...(idx === total - 1
-        ? [
-            { type: 'divider' as const },
-            { type: 'note' as const, label: 'Aggiornamento', text: noteText },
-          ]
+        ? [{ type: 'divider' as const }, { type: 'note' as const, label: 'Aggiornamento', text: noteText }]
+        : []),
+    ],
+  }));
+}
+
+function buildTvChannelSubpages(pageNumber: number, channelName: string, rows: TvProgramRow[]): TeletextSubpage[] {
+  if (rows.length === 0) return [];
+  const nowIdx = rows.findIndex((r) => r.isNow);
+  const startIdx = nowIdx > 0 ? nowIdx - 1 : 0;
+  const upcoming = rows.slice(startIdx, startIdx + 12);
+  const earlier = startIdx > 0 ? rows.slice(0, Math.min(startIdx, 12)) : [];
+  const later = rows.slice(startIdx + 12, startIdx + 24);
+  const subDefs = [
+    { heading: 'In onda & Oggi', kicker: `${channelName} · Pagina ${pageNumber}`, headline: `Palinsesto di oggi · ${channelName}`, data: upcoming },
+  ];
+  if (later.length > 0) subDefs.push({ heading: 'Seguito / Sera', kicker: `${channelName} · Seguito programmazione`, headline: `Prossime trasmissioni ${channelName}`, data: later });
+  else if (earlier.length > 0) subDefs.push({ heading: 'Mattina / Prima', kicker: `${channelName} · Fascia precedente`, headline: 'Programmi già trasmessi', data: earlier });
+  const total = subDefs.length;
+  return subDefs.map((pg, idx) => ({
+    number: idx + 1,
+    total,
+    heading: pg.heading,
+    blocks: [
+      { type: 'kicker', text: pg.kicker },
+      { type: 'headline', text: pg.headline, size: 'md' },
+      {
+        type: 'data-table',
+        headers: ['Ora', 'Programma', 'Dur.'],
+        rows: pg.data.map((r) => ({
+          col1: r.isNow ? `▶ ${r.time}` : r.time,
+          col2: truncateLabel(r.title, 28),
+          col3: r.isNow ? 'ORA' : r.info,
+          highlight: r.isNow,
+        })),
+      },
+      ...(idx === total - 1
+        ? [{ type: 'divider' as const }, { type: 'note' as const, label: 'Guida TV', text: '501-504/508-513 Rai · 505-507 Mediaset · 515 In onda ora · 576 Oroscopo.', linkPage: 500 }]
+        : []),
+    ],
+  }));
+}
+
+function buildHoroscopeSubpages(signs: HoroscopeSign[], updatedLabel: string): TeletextSubpage[] {
+  const chunks: HoroscopeSign[][] = [];
+  for (let i = 0; i < signs.length; i += 3) chunks.push(signs.slice(i, i + 3));
+  const total = Math.max(chunks.length, 1);
+  return chunks.map((chunk, idx) => ({
+    number: idx + 1,
+    total,
+    heading: chunk.map((s) => s.sign).join(' · '),
+    blocks: [
+      { type: 'kicker', text: 'Oroscopo del Giorno · Pagina 576' },
+      { type: 'headline', text: `Segni zodiacali · ${idx + 1}/${total}`, size: 'md' },
+      {
+        type: 'news-list',
+        items: chunk.map((s) => ({ time: 'Oggi', title: s.sign, summary: s.text, source: 'Il Messaggero', link: s.link })),
+      },
+      ...(idx === total - 1
+        ? [{ type: 'divider' as const }, { type: 'note' as const, label: 'Edizione', text: `Previsioni astrologiche giornaliere aggiornate (${updatedLabel}). Fonte pubblica Il Messaggero.` }]
         : []),
     ],
   }));
@@ -674,62 +1036,30 @@ function computeClientSignature(pages: TeletextPage[]): string {
   return pages
     .map((p) => {
       const firstBlock = p.subpages[0]?.blocks.find(
-        (b) =>
-          b.type === 'headline' ||
-          b.type === 'weather-table' ||
-          b.type === 'currency-table' ||
-          b.type === 'data-table'
+        (b) => b.type === 'headline' || b.type === 'weather-table' || b.type === 'currency-table' || b.type === 'data-table'
       );
-      const key = firstBlock
-        ? firstBlock.type === 'headline'
-          ? firstBlock.text
-          : JSON.stringify(firstBlock).slice(0, 120)
-        : '';
+      const key = firstBlock ? (firstBlock.type === 'headline' ? firstBlock.text : JSON.stringify(firstBlock).slice(0, 120)) : '';
       return `${p.number}:${key}`;
     })
     .join('|');
 }
 
-interface FeedSnapshot {
-  topRaw: RssItem[];
-  politica: RssItem[];
-  esteri: RssItem[];
-  cronaca: RssItem[];
-  economia: RssItem[];
-  sport: RssItem[];
-  calcio: RssItem[];
-  cultura: RssItem[];
-  scienza: RssItem[];
-  ambiente: RssItem[];
-  raiTop: RssItem[];
-  weather: WeatherCityRow[];
-  currencies: { date: string; rates: CurrencyRow[] };
-  serieAStandings: { season: string; rows: StandingRow[] };
-  serieAScoreboard: MatchRow[];
-  serieBStandings: { season: string; rows: StandingRow[] };
-  championsStandings: { season: string; rows: StandingRow[] };
-}
-
-function assemblePayload(snap: FeedSnapshot): TelevideoPayload {
+function assemblePayload(): TelevideoPayload {
   const now = new Date();
   const updatedLabel = formatItalianDateTime(now);
-  const top = snap.topRaw.length > 0 ? snap.topRaw : snap.raiTop;
-  const flash24h = snap.raiTop.length > 0 ? snap.raiTop : top;
-  const calcioEffective = snap.calcio.length > 0 ? snap.calcio : snap.sport;
+  const top = (lastGoodRss.get('top')?.length ? lastGoodRss.get('top') : lastGoodRss.get('raiTop')) || [];
+  const calcio = (lastGoodRss.get('calcio')?.length ? lastGoodRss.get('calcio') : lastGoodRss.get('sport')) || [];
 
   const liveSources: string[] = [];
-  if (
-    snap.topRaw.length > 0 ||
-    snap.politica.length > 0 ||
-    snap.cronaca.length > 0 ||
-    snap.calcio.length > 0
-  ) {
-    liveSources.push('ANSA');
-  }
-  if (snap.raiTop.length > 0) liveSources.push('RaiNews');
-  if (snap.serieAStandings.rows.length > 0) liveSources.push('Serie A');
-  if (snap.weather.length > 0) liveSources.push('Open-Meteo');
-  if (snap.currencies.rates.length > 0) liveSources.push('BCE');
+  if (top.length > 0) liveSources.push('ANSA');
+  if ((lastGoodRss.get('raiTop') || []).length > 0) liveSources.push('RaiNews');
+  if ((lastGoodLeagues.get('ita.1')?.rows || []).length > 0) liveSources.push('ESPN Sport');
+  if (lastGoodOnAir.length > 0 || (lastGoodRaiTv.get(501) || []).length > 0) liveSources.push('RaiPlay');
+  if ((lastGoodMediasetTv.get(505) || []).length > 0) liveSources.push('Mediaset');
+  if (lastGoodHoroscope.length > 0) liveSources.push('Oroscopo');
+  if (lastGoodWeather.length > 0) liveSources.push('Open-Meteo');
+  if (lastGoodCurrencies.rates.length > 0) liveSources.push('BCE');
+  if (lastGoodCrypto.length > 0) liveSources.push('CoinGecko');
 
   const pages: TeletextPage[] = [];
   const makePage = (
@@ -740,17 +1070,7 @@ function assemblePayload(snap: FeedSnapshot): TelevideoPayload {
     source: string,
     subpages: TeletextSubpage[],
     shortcuts: FastextShortcut[] = DEFAULT_SHORTCUTS
-  ): TeletextPage => ({
-    number,
-    title,
-    category,
-    accent,
-    updatedAt: updatedLabel,
-    source,
-    isLive: true,
-    subpages,
-    shortcuts,
-  });
+  ): TeletextPage => ({ number, title, category, accent, updatedAt: updatedLabel, source, isLive: true, subpages, shortcuts });
 
   if (top.length > 0) {
     pages.push(
@@ -769,22 +1089,23 @@ function assemblePayload(snap: FeedSnapshot): TelevideoPayload {
               title: 'Indice Televideo',
               items: [
                 { page: 101, label: "Ultim'Ora", detail: 'Flash in diretta', accent: 'red' },
-                { page: 102, label: '24 Ore', detail: 'Brevi della giornata', accent: 'amber' },
+                { page: 102, label: '24 Ore', detail: 'Brevi RaiNews', accent: 'amber' },
                 { page: 103, label: 'Prima Pagina', detail: 'Fatti principali', accent: 'amber' },
                 { page: 120, label: 'Politica', detail: 'Parlamento e Governo', accent: 'neutral' },
                 { page: 130, label: 'Economia', detail: 'Lavoro, fisco e imprese', accent: 'blue' },
                 { page: 140, label: "Dall'Italia", detail: 'Cronaca nazionale', accent: 'red' },
-                { page: 150, label: 'Dal Mondo', detail: 'Esteri e geopolitica', accent: 'blue' },
-                { page: 160, label: 'Cultura', detail: 'Arte e spettacoli', accent: 'neutral' },
-                { page: 170, label: 'Scienza & Tech', detail: 'Ricerca e digitale', accent: 'cyan' },
-                { page: 171, label: 'Ambiente', detail: 'Clima ed energia', accent: 'green' },
-                { page: 200, label: 'Sport', detail: 'Calcio, 203 Classifica', accent: 'green' },
-                { page: 203, label: 'Classifica Serie A', detail: 'Tabella aggiornata', accent: 'green' },
-                { page: 300, label: 'Borsa & Valute', detail: 'Cambi ufficiali BCE', accent: 'blue' },
-                { page: 500, label: 'Programmi TV', detail: 'Fasce e palinsesti', accent: 'neutral' },
+                { page: 150, label: 'Dal Mondo', detail: 'Esteri · 155 UE', accent: 'blue' },
+                { page: 160, label: 'Cultura & Cinema', detail: '161 Cinema · 162 Libri', accent: 'neutral' },
+                { page: 170, label: 'Scienza & Salute', detail: '171 Ambiente · 172 Salute', accent: 'cyan' },
+                { page: 200, label: 'Sport', detail: 'Calcio, 203 Serie A, Coppe', accent: 'green' },
+                { page: 300, label: 'Borsa & Crypto', detail: 'BCE · 302 Criptovalute', accent: 'blue' },
+                { page: 320, label: 'Regioni', detail: 'Tutte le 20 regioni live', accent: 'green' },
+                { page: 500, label: 'Programmi TV', detail: '24 reti Rai & Mediaset', accent: 'neutral' },
+                { page: 576, label: 'Oroscopo', detail: 'I 12 segni di oggi', accent: 'cyan' },
                 { page: 640, label: 'Viabilità', detail: 'Traffico e mobilità', accent: 'amber' },
-                { page: 700, label: 'Meteo Italia', detail: '701 Nord · 702 Centro · 703 Sud', accent: 'amber' },
+                { page: 700, label: 'Meteo & Aria', detail: '706 Mari · 707 Aria', accent: 'amber' },
                 { page: 777, label: 'Sottotitoli', detail: 'Guida e accessibilità', accent: 'cyan' },
+                { page: 799, label: 'Indice A–Z', detail: 'Tutte le pagine live', accent: 'amber' },
                 { page: 800, label: 'Preferiti', detail: 'Le tue pagine salvate', accent: 'amber' },
               ],
             },
@@ -792,54 +1113,59 @@ function assemblePayload(snap: FeedSnapshot): TelevideoPayload {
         },
       ])
     );
-
-    pages.push(
-      makePage(101, "Ultim'Ora", 'Flash', 'red', top[0].source, buildNewsSubpages(top, "Ultim'Ora · Flash in diretta", 4), [
-        { color: 'red', label: 'Indice', page: 100 },
-        { color: 'green', label: 'Sport', page: 200 },
-        { color: 'yellow', label: 'Italia', page: 140 },
-        { color: 'blue', label: 'Mondo', page: 150 },
-      ])
-    );
-    pages.push(makePage(102, '24 Ore', 'Brevi', 'amber', flash24h[0].source, buildNewsSubpages(flash24h.slice(0, 8), 'Notizie 24 Ore', 4)));
     pages.push(makePage(103, 'Prima Pagina', 'Attualità', 'amber', top[0].source, buildNewsSubpages(top.slice(0, 6), 'Prima Pagina', 3)));
   }
 
-  if (snap.politica.length > 0) pages.push(makePage(120, 'Politica', 'Italia', 'neutral', snap.politica[0].source, buildNewsSubpages(snap.politica, 'Politica Italiana', 3)));
-  if (snap.economia.length > 0) {
-    pages.push(makePage(130, 'Economia', 'Economia', 'blue', snap.economia[0].source, buildNewsSubpages(snap.economia, 'Economia e Lavoro', 3)));
-    pages.push(makePage(301, 'Mercati & Finanza', 'Finanza', 'blue', snap.economia[0].source, buildNewsSubpages(snap.economia, 'Notizie Mercati e Finanza', 3)));
+  for (const def of CORE_RSS_FEEDS) {
+    const items = lastGoodRss.get(def.key) || [];
+    if (items.length === 0) continue;
+    const shortcuts =
+      def.pageNumber === 101
+        ? [{ color: 'red' as const, label: 'Indice', page: 100 }, { color: 'green' as const, label: 'Sport', page: 200 }, { color: 'yellow' as const, label: 'Italia', page: 140 }, { color: 'blue' as const, label: 'Mondo', page: 150 }]
+        : def.pageNumber === 201 || def.pageNumber === 260
+          ? SPORT_SHORTCUTS
+          : DEFAULT_SHORTCUTS;
+    pages.push(makePage(def.pageNumber, def.title, def.category, def.accent, items[0].source, buildNewsSubpages(items, def.kicker, def.perPage ?? 3), shortcuts));
   }
-  if (snap.cronaca.length > 0) pages.push(makePage(140, "Dall'Italia", 'Cronaca', 'red', snap.cronaca[0].source, buildNewsSubpages(snap.cronaca, "Dall'Italia · Cronaca", 3)));
-  if (snap.esteri.length > 0) pages.push(makePage(150, 'Dal Mondo', 'Esteri', 'blue', snap.esteri[0].source, buildNewsSubpages(snap.esteri, 'Dal Mondo · Esteri', 3)));
-  if (snap.cultura.length > 0) pages.push(makePage(160, 'Cultura & Spettacolo', 'Cultura', 'neutral', snap.cultura[0].source, buildNewsSubpages(snap.cultura, 'Cultura e Spettacoli', 3)));
-  if (snap.scienza.length > 0) pages.push(makePage(170, 'Scienza & Tech', 'Innovazione', 'cyan', snap.scienza[0].source, buildNewsSubpages(snap.scienza, 'Scienza e Tecnologie', 3)));
-  if (snap.ambiente.length > 0) pages.push(makePage(171, 'Ambiente & Clima', 'Ambiente', 'green', snap.ambiente[0].source, buildNewsSubpages(snap.ambiente, 'Ambiente e Sostenibilità', 3)));
 
-  if (snap.sport.length > 0 || snap.calcio.length > 0 || snap.serieAStandings.rows.length > 0) {
-    const leadSport = calcioEffective[0];
+  const economiaItems = lastGoodRss.get('economia') || [];
+  if (economiaItems.length > 0) {
+    pages.push(makePage(301, 'Mercati & Finanza', 'Finanza', 'blue', economiaItems[0].source, buildNewsSubpages(economiaItems, 'Notizie Mercati e Finanza', 3)));
+  }
+
+  if (calcio.length > 0 || (lastGoodLeagues.get('ita.1')?.rows.length ?? 0) > 0) {
+    const lead = calcio[0];
     pages.push(
-      makePage(200, 'Sport Indice', 'Sport', 'green', leadSport?.source || 'Ray D Sport', [
+      makePage(200, 'Sport Indice', 'Sport', 'green', lead?.source || 'Ray D Sport', [
         {
           number: 1,
           total: 1,
           heading: 'Copertina Sport',
           blocks: [
             { type: 'kicker', text: 'In primo piano · Sport' },
-            { type: 'headline', text: leadSport?.title || 'Serie A, risultati e classifiche aggiornate', size: 'lg' },
-            ...(leadSport ? [{ type: 'lead' as const, text: leadSport.description }] : []),
+            { type: 'headline', text: lead?.title || 'Serie A, coppe europee e campionati esteri', size: 'lg' },
+            ...(lead ? [{ type: 'lead' as const, text: lead.description }] : []),
             { type: 'divider' },
             {
               type: 'index',
               title: 'Sommario Sport',
               items: [
-                { page: 201, label: 'Calcio', detail: 'Ultime notizie Serie A', accent: 'green' },
+                { page: 201, label: 'Calcio News', detail: 'Ultime notizie Serie A', accent: 'green' },
                 { page: 202, label: 'Serie A · Risultati', detail: 'Giornata e tabellini', accent: 'green' },
                 { page: 203, label: 'Serie A · Classifica', detail: 'Tutte e 20 le squadre', accent: 'amber' },
                 { page: 204, label: 'Serie A · Calendario', detail: 'Prossime partite e orari', accent: 'green' },
                 { page: 205, label: 'Serie B · Classifica', detail: 'Campionato cadetto', accent: 'green' },
-                { page: 206, label: 'Champions League', detail: 'Classifica fase campionato', accent: 'blue' },
-                { page: 260, label: 'Altri Sport', detail: 'Motori, tennis e basket', accent: 'green' },
+                { page: 206, label: 'Champions League', detail: 'Fase campionato UEFA', accent: 'blue' },
+                { page: 207, label: 'Europa League', detail: 'Fase campionato UEFA', accent: 'amber' },
+                { page: 208, label: 'Conference League', detail: 'Fase campionato UEFA', accent: 'green' },
+                { page: 209, label: 'Coppa Italia', detail: 'Risultati e tabellino', accent: 'green' },
+                { page: 210, label: 'Premier League', detail: 'Campionato inglese', accent: 'blue' },
+                { page: 211, label: 'LaLiga Spagna', detail: 'Campionato spagnolo', accent: 'red' },
+                { page: 212, label: 'Bundesliga', detail: 'Campionato tedesco', accent: 'red' },
+                { page: 213, label: 'Ligue 1 Francia', detail: 'Campionato francese', accent: 'blue' },
+                { page: 260, label: 'Altri Sport', detail: 'News sport vari', accent: 'green' },
+                { page: 261, label: 'Formula 1', detail: 'Classifiche Piloti & Team', accent: 'red' },
+                { page: 262, label: 'NBA Basket', detail: 'Conference Est & Ovest', accent: 'amber' },
               ],
             },
           ],
@@ -847,197 +1173,200 @@ function assemblePayload(snap: FeedSnapshot): TelevideoPayload {
       ], SPORT_SHORTCUTS)
     );
   }
-  if (calcioEffective.length > 0) {
-    pages.push(
-      makePage(
-        201,
-        'Calcio',
-        'Sport',
-        'green',
-        calcioEffective[0].source,
-        buildNewsSubpages(calcioEffective, 'Calcio Italiano ed Europeo', 3),
-        SPORT_SHORTCUTS
-      )
-    );
-  }
-  if (snap.serieAScoreboard.length > 0) {
+
+  if (lastGoodScoreboard.length > 0) {
     pages.push(
       makePage(202, 'Serie A · Risultati', 'Calcio', 'green', 'ESPN / Serie A', [
-        {
-          number: 1,
-          total: 1,
-          heading: 'Giornata',
-          blocks: [
-            { type: 'kicker', text: 'Serie A · Pagina 202' },
-            { type: 'headline', text: 'Risultati e partite della giornata', size: 'md' },
-            {
-              type: 'data-table',
-              headers: ['Incontro', 'Stato / Data', 'Ris.'],
-              rows: snap.serieAScoreboard.map((m) => ({
-                col1: `${m.home} - ${m.away}`,
-                col2: m.status,
-                col3: m.score,
-                highlight: m.isLiveOrFinal,
-              })),
-            },
-          ],
-        },
+        { number: 1, total: 1, heading: 'Giornata', blocks: [{ type: 'kicker', text: 'Serie A · Pagina 202' }, { type: 'headline', text: 'Risultati e partite della giornata', size: 'md' }, { type: 'data-table', headers: ['Incontro', 'Stato / Data', 'Ris.'], rows: lastGoodScoreboard.map((m) => ({ col1: `${m.home} - ${m.away}`, col2: m.status, col3: m.score, highlight: m.isLiveOrFinal })) }] },
       ], SPORT_SHORTCUTS)
     );
     pages.push(
       makePage(204, 'Serie A · Calendario', 'Calcio', 'green', 'ESPN / Serie A', [
-        {
-          number: 1,
-          total: 1,
-          heading: 'Prossime gare',
-          blocks: [
-            { type: 'kicker', text: 'Serie A · Orari italiani' },
-            { type: 'headline', text: 'Prossime partite in programma', size: 'md' },
-            {
-              type: 'data-table',
-              headers: ['Partita', 'Data / Ora', 'Esito'],
-              rows: snap.serieAScoreboard.map((m) => ({
-                col1: `${m.home} - ${m.away}`,
-                col2: m.dateLabel,
-                col3: m.isLiveOrFinal ? m.score : 'Prog.',
-                highlight: m.isLiveOrFinal,
-              })),
-            },
-          ],
-        },
+        { number: 1, total: 1, heading: 'Prossime gare', blocks: [{ type: 'kicker', text: 'Serie A · Orari italiani' }, { type: 'headline', text: 'Prossime partite in programma', size: 'md' }, { type: 'data-table', headers: ['Partita', 'Data / Ora', 'Esito'], rows: lastGoodScoreboard.map((m) => ({ col1: `${m.home} - ${m.away}`, col2: m.dateLabel, col3: m.isLiveOrFinal ? m.score : 'Prog.', highlight: m.isLiveOrFinal })) }] },
       ], SPORT_SHORTCUTS)
     );
   }
-  if (snap.serieAStandings.rows.length > 0) {
+
+  for (const def of SOCCER_LEAGUES) {
+    const data = lastGoodLeagues.get(def.slug);
+    if (!data || data.rows.length === 0) continue;
     pages.push(
       makePage(
-        203,
-        'Serie A · Classifica',
+        def.pageNumber,
+        def.title,
         'Calcio',
-        'green',
-        'ESPN / Serie A',
-        buildStandingsSubpages(
-          `Serie A ${snap.serieAStandings.season}`.trim(),
-          'Classifica ufficiale Serie A',
-          snap.serieAStandings.rows,
-          'Legenda: G = Giocate, V/N/P = Vinte/Pareggiate/Perse, PT = Punti.',
-          10,
-          20
-        ),
-        [
-          { color: 'red', label: 'Risultati', page: 202 },
-          { color: 'green', label: 'Calendario', page: 204 },
-          { color: 'yellow', label: 'Serie B', page: 205 },
-          { color: 'blue', label: 'Champions', page: 206 },
-        ]
+        def.accent,
+        `ESPN / ${def.kicker}`,
+        buildStandingsSubpages(`${def.kicker} ${data.season}`.trim(), def.headline, data.rows, def.note, def.chunkSize, def.limit),
+        def.pageNumber === 203
+          ? [{ color: 'red', label: 'Risultati', page: 202 }, { color: 'green', label: 'Calendario', page: 204 }, { color: 'yellow', label: 'Serie B', page: 205 }, { color: 'blue', label: 'Champions', page: 206 }]
+          : SPORT_SHORTCUTS
       )
     );
-  }
-  if (snap.serieBStandings.rows.length > 0) {
-    pages.push(
-      makePage(
-        205,
-        'Serie B · Classifica',
-        'Calcio',
-        'green',
-        'ESPN / Serie B',
-        buildStandingsSubpages(
-          `Serie B ${snap.serieBStandings.season}`.trim(),
-          'Classifica Serie B',
-          snap.serieBStandings.rows,
-          'Legenda: G = Giocate, V/N/P = Vinte/Pareggiate/Perse, PT = Punti.',
-          10,
-          20
-        ),
-        SPORT_SHORTCUTS
-      )
-    );
-  }
-  if (snap.championsStandings.rows.length > 0) {
-    pages.push(
-      makePage(
-        206,
-        'Champions League',
-        'Calcio',
-        'blue',
-        'ESPN / UEFA',
-        buildStandingsSubpages(
-          `UEFA Champions ${snap.championsStandings.season}`.trim(),
-          'Classifica Champions League',
-          snap.championsStandings.rows,
-          'Prime 24 posizioni della fase campionato.',
-          12,
-          24
-        ),
-        SPORT_SHORTCUTS
-      )
-    );
-  }
-  if (snap.sport.length > 0) {
-    pages.push(makePage(260, 'Altri Sport', 'Sport', 'green', snap.sport[0].source, buildNewsSubpages(snap.sport, 'Altri Sport · Motori, Tennis e Basket', 3), SPORT_SHORTCUTS));
   }
 
-  if (snap.currencies.rates.length > 0) {
+  if (lastGoodCoppaItalia.length > 0) {
+    pages.push(
+      makePage(209, 'Coppa Italia', 'Calcio', 'green', 'ESPN / Coppa Italia', [
+        { number: 1, total: 1, heading: 'Coppa Italia', blocks: [{ type: 'kicker', text: 'Coppa Italia · Pagina 209' }, { type: 'headline', text: 'Risultati e incontri di Coppa Italia', size: 'md' }, { type: 'data-table', headers: ['Incontro', 'Stato / Data', 'Ris.'], rows: lastGoodCoppaItalia.map((m) => ({ col1: `${m.home} - ${m.away}`, col2: m.status, col3: m.score, highlight: m.isLiveOrFinal })) }] },
+      ], SPORT_SHORTCUTS)
+    );
+  }
+
+  if (lastGoodF1.drivers.length > 0 || lastGoodF1.constructors.length > 0) {
+    const f1Subs: TeletextSubpage[] = [];
+    if (lastGoodF1.drivers.length > 0) {
+      f1Subs.push({
+        number: 1,
+        total: lastGoodF1.constructors.length > 0 ? 2 : 1,
+        heading: 'Piloti',
+        blocks: [{ type: 'kicker', text: 'Formula 1 · Classifica Piloti' }, { type: 'headline', text: 'Mondiale Piloti Formula 1', size: 'md' }, { type: 'data-table', headers: ['Pos.', 'Pilota', 'PT'], rows: lastGoodF1.drivers.slice(0, 12).map((d) => ({ col1: `${d.rank}.`, col2: d.name, col3: String(d.points), highlight: d.rank <= 3 })) }],
+      });
+    }
+    if (lastGoodF1.constructors.length > 0) {
+      f1Subs.push({
+        number: f1Subs.length + 1,
+        total: f1Subs.length + 1,
+        heading: 'Costruttori',
+        blocks: [{ type: 'kicker', text: 'Formula 1 · Classifica Costruttori' }, { type: 'headline', text: 'Mondiale Costruttori Formula 1', size: 'md' }, { type: 'data-table', headers: ['Pos.', 'Scuderia', 'PT'], rows: lastGoodF1.constructors.slice(0, 12).map((c) => ({ col1: `${c.rank}.`, col2: c.name, col3: String(c.points), highlight: c.rank <= 3 })) }],
+      });
+    }
+    pages.push(makePage(261, 'Formula 1', 'Motori', 'red', 'ESPN / F1', f1Subs, SPORT_SHORTCUTS));
+  }
+
+  if (lastGoodNba.east.length > 0 || lastGoodNba.west.length > 0) {
+    pages.push(
+      makePage(262, 'NBA Basket', 'Basket', 'amber', 'ESPN / NBA', [
+        { number: 1, total: 2, heading: 'East', blocks: [{ type: 'kicker', text: 'NBA · Eastern Conference' }, { type: 'headline', text: 'Classifica Eastern Conference', size: 'md' }, { type: 'data-table', headers: ['Squadra', 'V-P', 'PCT'], rows: lastGoodNba.east.slice(0, 12).map((t) => ({ col1: `${t.rank}. ${t.team}`, col2: `${t.wins}-${t.losses}`, col3: t.pct, highlight: t.rank <= 6 })) }] },
+        { number: 2, total: 2, heading: 'West', blocks: [{ type: 'kicker', text: 'NBA · Western Conference' }, { type: 'headline', text: 'Classifica Western Conference', size: 'md' }, { type: 'data-table', headers: ['Squadra', 'V-P', 'PCT'], rows: lastGoodNba.west.slice(0, 12).map((t) => ({ col1: `${t.rank}. ${t.team}`, col2: `${t.wins}-${t.losses}`, col3: t.pct, highlight: t.rank <= 6 })) }] },
+      ], SPORT_SHORTCUTS)
+    );
+  }
+
+  if (lastGoodCurrencies.rates.length > 0) {
     pages.push(
       makePage(300, 'Borsa & Valute', 'Finanza', 'blue', 'BCE Frankfurter', [
-        {
-          number: 1,
-          total: 1,
-          heading: 'Cambi BCE',
-          blocks: [
-            { type: 'kicker', text: 'Borsa e Valute · Base Euro' },
-            { type: 'headline', text: 'Tassi di cambio ufficiali BCE', size: 'md' },
-            { type: 'currency-table', date: snap.currencies.date || updatedLabel, rates: snap.currencies.rates },
-          ],
-        },
-      ], [
-        { color: 'red', label: 'Indice', page: 100 },
-        { color: 'green', label: 'Economia', page: 130 },
-        { color: 'yellow', label: 'Mercati', page: 301 },
-        { color: 'blue', label: 'Meteo', page: 700 },
+        { number: 1, total: 1, heading: 'Cambi BCE', blocks: [{ type: 'kicker', text: 'Borsa e Valute · Base Euro' }, { type: 'headline', text: 'Tassi di cambio ufficiali BCE', size: 'md' }, { type: 'currency-table', date: lastGoodCurrencies.date || updatedLabel, rates: lastGoodCurrencies.rates }] },
+      ], [{ color: 'red', label: 'Indice', page: 100 }, { color: 'green', label: 'Economia', page: 130 }, { color: 'yellow', label: 'Crypto', page: 302 }, { color: 'blue', label: 'Meteo', page: 700 }])
+    );
+  }
+
+  if (lastGoodCrypto.length > 0) {
+    pages.push(
+      makePage(302, 'Criptovalute', 'Finanza', 'blue', 'CoinGecko Live', [
+        { number: 1, total: 1, heading: 'Crypto EUR', blocks: [{ type: 'kicker', text: 'Mercati Digitali · Quotazioni in Euro' }, { type: 'headline', text: 'Principali criptovalute in tempo reale', size: 'md' }, { type: 'data-table', headers: ['Asset', 'Prezzo EUR', '24h'], rows: lastGoodCrypto.map((c) => ({ col1: `${c.symbol} · ${c.name}`, col2: c.priceEur, col3: c.change24h, highlight: c.isPositive })) }, { type: 'divider' }, { type: 'note', label: 'Valute BCE', text: 'Vai a pagina 300 per i tassi di cambio ufficiali EUR.', linkPage: 300 }] },
+      ], DEFAULT_SHORTCUTS)
+    );
+  }
+
+  const activeRegions = REGIONAL_RSS_FEEDS.filter((r) => (lastGoodRss.get(r.key) || []).length > 0);
+  if (activeRegions.length > 0) {
+    pages.push(
+      makePage(320, 'Regioni Indice', 'Regioni', 'green', 'ANSA Regioni', [
+        { number: 1, total: 1, heading: 'Cronaca Regionale', blocks: [{ type: 'kicker', text: 'Cronaca dalle Regioni · Pagina 320' }, { type: 'headline', text: 'Notizie locali aggiornate automaticamente', size: 'md' }, { type: 'index', title: 'Seleziona la tua regione', items: activeRegions.map((r) => ({ page: r.pageNumber, label: r.title, detail: r.source, accent: r.accent })) }] },
+      ], REGION_SHORTCUTS)
+    );
+    for (const def of activeRegions) {
+      const items = lastGoodRss.get(def.key) || [];
+      pages.push(makePage(def.pageNumber, def.title, def.category, def.accent, items[0].source, buildNewsSubpages(items, def.kicker, def.perPage ?? 3), REGION_SHORTCUTS));
+    }
+  }
+
+  pages.push(
+    makePage(500, 'Programmi TV', 'Palinsesti', 'neutral', 'RaiPlay / Mediaset', [
+      {
+        number: 1,
+        total: 2,
+        heading: 'Rai (1/2)',
+        blocks: [
+          { type: 'kicker', text: 'Guida TV & Spettacolo · Reti Rai' },
+          { type: 'headline', text: 'Palinsesti orari di oggi · Canali Rai', size: 'md' },
+          {
+            type: 'index',
+            title: 'Reti Rai e rubriche',
+            items: [
+              ...RAI_CHANNELS.map((ch) => ({ page: ch.pageNumber, label: ch.channelKey, detail: 'Palinsesto di oggi', accent: ch.accent })),
+              { page: 515, label: 'In onda ora', detail: 'Tutti i canali Rai live', accent: 'red' },
+              { page: 576, label: 'Oroscopo del giorno', detail: 'Tutti e 12 i segni', accent: 'cyan' },
+            ],
+          },
+        ],
+      },
+      {
+        number: 2,
+        total: 2,
+        heading: 'Mediaset (2/2)',
+        blocks: [
+          { type: 'kicker', text: 'Guida TV & Spettacolo · Reti Mediaset' },
+          { type: 'headline', text: 'Palinsesti orari di oggi · Mediaset', size: 'md' },
+          {
+            type: 'index',
+            title: 'Tutte le 12 reti Mediaset',
+            items: MEDIASET_CHANNELS.map((ch) => ({ page: ch.pageNumber, label: ch.title.replace(' · TV', ''), detail: 'Palinsesto Mediaset', accent: ch.accent })),
+          },
+        ],
+      },
+    ], TV_SHORTCUTS)
+  );
+
+  for (const ch of RAI_CHANNELS) {
+    const rows = lastGoodRaiTv.get(ch.pageNumber) || [];
+    if (rows.length > 0) pages.push(makePage(ch.pageNumber, ch.title, 'Palinsesto', ch.accent, 'RaiPlay', buildTvChannelSubpages(ch.pageNumber, ch.channelKey, rows), TV_SHORTCUTS));
+  }
+  for (const ch of MEDIASET_CHANNELS) {
+    const rows = lastGoodMediasetTv.get(ch.pageNumber) || [];
+    if (rows.length > 0) pages.push(makePage(ch.pageNumber, ch.title, 'Palinsesto', ch.accent, 'Mediaset EPG', buildTvChannelSubpages(ch.pageNumber, ch.title.replace(' · TV', ''), rows), TV_SHORTCUTS));
+  }
+  if (lastGoodOnAir.length > 0) {
+    pages.push(
+      makePage(515, 'In onda ora', 'Palinsesto', 'red', 'RaiPlay Live', [
+        { number: 1, total: 1, heading: 'In onda', blocks: [{ type: 'kicker', text: 'In onda adesso · Canali Rai' }, { type: 'headline', text: 'Programmazione live in questo momento', size: 'md' }, { type: 'data-table', headers: ['Rete', 'In onda ora', 'Ora'], rows: lastGoodOnAir.map((row) => ({ col1: row.channel, col2: truncateLabel(row.current, 26), col3: row.hour, highlight: ['Rai 1', 'Rai 2', 'Rai 3'].includes(row.channel) })) }] },
+      ], TV_SHORTCUTS)
+    );
+  }
+  if (lastGoodHoroscope.length > 0) {
+    pages.push(
+      makePage(576, 'Oroscopo', 'Rubriche', 'cyan', 'Il Messaggero', buildHoroscopeSubpages(lastGoodHoroscope, updatedLabel), [
+        { color: 'red', label: 'Prog. TV', page: 500 },
+        { color: 'green', label: 'Rai 1', page: 501 },
+        { color: 'yellow', label: 'Meteo', page: 700 },
+        { color: 'blue', label: 'Indice', page: 100 },
       ])
     );
   }
 
-  if (snap.weather.length > 0) {
-    const nord = snap.weather.filter((w) => w.area === 'Nord');
-    const centro = snap.weather.filter((w) => w.area === 'Centro');
-    const sud = snap.weather.filter((w) => w.area === 'Sud');
-    const meteoShortcuts: FastextShortcut[] = [
-      { color: 'red', label: 'Nord', page: 701 },
-      { color: 'green', label: 'Centro', page: 702 },
-      { color: 'yellow', label: 'Sud', page: 703 },
-      { color: 'blue', label: 'Indice', page: 100 },
-    ];
+  if (lastGoodWeather.length > 0) {
+    const nord = lastGoodWeather.filter((w) => w.area === 'Nord');
+    const centro = lastGoodWeather.filter((w) => w.area === 'Centro');
+    const sud = lastGoodWeather.filter((w) => w.area === 'Sud');
     pages.push(
       makePage(700, 'Meteo Italia', 'Previsioni', 'amber', 'Open-Meteo', [
-        {
-          number: 1,
-          total: 2,
-          heading: 'Nord & Centro',
-          blocks: [
-            { type: 'kicker', text: 'Meteo Italia · Nord e Centro' },
-            { type: 'headline', text: 'Temperature e condizioni in tempo reale', size: 'md' },
-            { type: 'weather-table', updatedAt: updatedLabel, cities: [...nord, ...centro] },
-          ],
-        },
-        {
-          number: 2,
-          total: 2,
-          heading: 'Sud & Isole',
-          blocks: [
-            { type: 'kicker', text: 'Meteo Italia · Sud e Isole' },
-            { type: 'headline', text: 'Situazione su Mezzogiorno e Isole', size: 'md' },
-            { type: 'weather-table', updatedAt: updatedLabel, cities: sud },
-          ],
-        },
-      ], meteoShortcuts)
+        { number: 1, total: 2, heading: 'Nord & Centro', blocks: [{ type: 'kicker', text: 'Meteo Italia · Nord e Centro' }, { type: 'headline', text: 'Temperature e condizioni in tempo reale', size: 'md' }, { type: 'weather-table', updatedAt: updatedLabel, cities: [...nord, ...centro] }] },
+        { number: 2, total: 2, heading: 'Sud & Isole', blocks: [{ type: 'kicker', text: 'Meteo Italia · Sud e Isole' }, { type: 'headline', text: 'Situazione su Mezzogiorno e Isole', size: 'md' }, { type: 'weather-table', updatedAt: updatedLabel, cities: sud }] },
+      ], METEO_SHORTCUTS)
     );
-    pages.push(makePage(701, 'Meteo Nord', 'Previsioni', 'amber', 'Open-Meteo', [{ number: 1, total: 1, heading: 'Nord', blocks: [{ type: 'kicker', text: 'Meteo Nord Italia · Pagina 701' }, { type: 'headline', text: 'Previsioni città del Nord', size: 'md' }, { type: 'weather-table', updatedAt: updatedLabel, cities: nord }] }], meteoShortcuts));
-    pages.push(makePage(702, 'Meteo Centro', 'Previsioni', 'amber', 'Open-Meteo', [{ number: 1, total: 1, heading: 'Centro', blocks: [{ type: 'kicker', text: 'Meteo Centro Italia · Pagina 702' }, { type: 'headline', text: 'Previsioni città del Centro', size: 'md' }, { type: 'weather-table', updatedAt: updatedLabel, cities: centro }] }], meteoShortcuts));
-    pages.push(makePage(703, 'Meteo Sud & Isole', 'Previsioni', 'amber', 'Open-Meteo', [{ number: 1, total: 1, heading: 'Sud', blocks: [{ type: 'kicker', text: 'Meteo Sud e Isole · Pagina 703' }, { type: 'headline', text: 'Previsioni Mezzogiorno e Isole', size: 'md' }, { type: 'weather-table', updatedAt: updatedLabel, cities: sud }] }], meteoShortcuts));
+    pages.push(makePage(701, 'Meteo Nord', 'Previsioni', 'amber', 'Open-Meteo', [{ number: 1, total: 1, heading: 'Nord', blocks: [{ type: 'kicker', text: 'Meteo Nord Italia · Pagina 701' }, { type: 'headline', text: 'Previsioni città del Nord', size: 'md' }, { type: 'weather-table', updatedAt: updatedLabel, cities: nord }] }], METEO_SHORTCUTS));
+    pages.push(makePage(702, 'Meteo Centro', 'Previsioni', 'amber', 'Open-Meteo', [{ number: 1, total: 1, heading: 'Centro', blocks: [{ type: 'kicker', text: 'Meteo Centro Italia · Pagina 702' }, { type: 'headline', text: 'Previsioni città del Centro', size: 'md' }, { type: 'weather-table', updatedAt: updatedLabel, cities: centro }] }], METEO_SHORTCUTS));
+    pages.push(makePage(703, 'Meteo Sud & Isole', 'Previsioni', 'amber', 'Open-Meteo', [{ number: 1, total: 1, heading: 'Sud', blocks: [{ type: 'kicker', text: 'Meteo Sud e Isole · Pagina 703' }, { type: 'headline', text: 'Previsioni Mezzogiorno e Isole', size: 'md' }, { type: 'weather-table', updatedAt: updatedLabel, cities: sud }] }], METEO_SHORTCUTS));
   }
 
+  if (lastGoodMarine.length > 0) {
+    pages.push(
+      makePage(706, 'Meteo Mari', 'Previsioni', 'cyan', 'Open-Meteo Marine', [
+        { number: 1, total: 1, heading: 'Stato dei mari', blocks: [{ type: 'kicker', text: 'Meteo Mari Italiani · Pagina 706' }, { type: 'headline', text: 'Altezza onde e stato dei bacini', size: 'md' }, { type: 'data-table', headers: ['Bacino', 'Stato / Periodo', 'Onda'], rows: lastGoodMarine.map((m) => ({ col1: m.sea, col2: `${m.state} · ${m.periodS}s`, col3: `${m.heightM.toFixed(2)}m`, highlight: m.heightM >= 1.25 })) }] },
+      ], METEO_SHORTCUTS)
+    );
+  }
+
+  if (lastGoodAir.length > 0) {
+    pages.push(
+      makePage(707, "Qualità dell'Aria", 'Ambiente', 'green', 'Open-Meteo Air', [
+        { number: 1, total: 1, heading: 'Indice AQI', blocks: [{ type: 'kicker', text: "Qualità dell'Aria · Pagina 707" }, { type: 'headline', text: 'Indice AQI europeo e polveri sottili', size: 'md' }, { type: 'data-table', headers: ['Città', 'PM10 / PM2.5', 'AQI'], rows: lastGoodAir.map((a) => ({ col1: a.city, col2: `${a.pm10} / ${a.pm25} µg`, col3: `${a.aqi} ${a.state}`, highlight: a.aqi > 60 })) }] },
+      ], METEO_SHORTCUTS)
+    );
+  }
+
+  pages.sort((a, b) => a.number - b.number);
   return {
     fetchedAt: now.toISOString(),
     editionLabel: updatedLabel,
@@ -1050,116 +1379,91 @@ function assemblePayload(snap: FeedSnapshot): TelevideoPayload {
 export async function buildClientLivePayload(
   onPartial?: (partial: TelevideoPayload) => void
 ): Promise<TelevideoPayload> {
-  const snap: FeedSnapshot = {
-    topRaw: lastGoodRss.top || [],
-    politica: lastGoodRss.politica || [],
-    esteri: lastGoodRss.esteri || [],
-    cronaca: lastGoodRss.cronaca || [],
-    economia: lastGoodRss.economia || [],
-    sport: lastGoodRss.sport || [],
-    calcio: lastGoodRss.calcio || [],
-    cultura: lastGoodRss.cultura || [],
-    scienza: lastGoodRss.scienza || [],
-    ambiente: lastGoodRss.ambiente || [],
-    raiTop: lastGoodRss.raiTop || [],
-    weather: lastGoodWeather,
-    currencies: lastGoodCurrencies,
-    serieAStandings: lastGoodSerieAStandings,
-    serieAScoreboard: lastGoodSerieAScoreboard,
-    serieBStandings: lastGoodSerieBStandings,
-    championsStandings: lastGoodChampionsStandings,
-  };
+  const now = new Date();
+  const isNative = isNativeCapacitorApp();
 
-  // Wave 1 (critical & fastest): Direct APIs + core news feeds (100, 101, 200-206, 300, 700-703)
-  const wave1Native = isNativeCapacitorApp();
-  const [
-    weather,
-    currencies,
-    serieAStandings,
-    serieAScoreboard,
-    serieBStandings,
-    championsStandings,
-    topRaw,
-    calcio,
-  ] = await Promise.all([
+  // Wave 1 (instant, CORS-open direct APIs + top/calcio/oroscopo)
+  await Promise.all([
     fetchWeatherDirect(),
+    fetchMarineDirect(),
+    fetchAirQualityDirect(),
     fetchCurrenciesDirect(),
-    fetchSoccerStandingsDirect('ita.1'),
+    fetchCryptoDirect(),
     fetchSoccerScoreboardDirect('ita.1'),
+    fetchCoppaItaliaDirect(),
+    fetchSoccerStandingsDirect('ita.1'),
     fetchSoccerStandingsDirect('ita.2'),
     fetchSoccerStandingsDirect('uefa.champions'),
-    fetchRssSmart('top', 10),
-    fetchRssSmart('calcio', 6),
+    fetchRaiOnAirDirect(),
+    ...RAI_CHANNELS.slice(0, 3).map((ch) => fetchRaiChannelScheduleDirect(ch.slug, ch.channelKey, ch.pageNumber, now)),
+    ...MEDIASET_CHANNELS.slice(0, 3).map((ch) => fetchMediasetScheduleDirect(ch.callSign, ch.pageNumber, now)),
+    fetchRssSmart('top', CORE_RSS_FEEDS[0].url, CORE_RSS_FEEDS[0].source, 10),
+    fetchRssSmart('calcio', CORE_RSS_FEEDS.find((f) => f.key === 'calcio')!.url, 'ANSA', 6),
+    fetchHoroscopeSmart(),
   ]);
 
-  snap.weather = weather;
-  snap.currencies = currencies;
-  snap.serieAStandings = serieAStandings;
-  snap.serieAScoreboard = serieAScoreboard;
-  snap.serieBStandings = serieBStandings;
-  snap.championsStandings = championsStandings;
-  snap.topRaw = topRaw;
-  snap.calcio = calcio;
-
   if (onPartial) {
-    const partialPayload = assemblePayload(snap);
-    if (partialPayload.pages.length > 0) {
-      onPartial(partialPayload);
-    }
+    const partial = assemblePayload();
+    if (partial.pages.length > 0) onPartial(partial);
   }
 
-  // Wave 2: remaining sections
-  if (wave1Native) {
-    // Native CapacitorHttp has no CORS proxy rate limit: fetch all in parallel (~100ms total!)
-    const [politica, economia, cronaca, esteri, sport, cultura, scienza, ambiente, raiTop] =
-      await Promise.all([
-        fetchRssSmart('politica', 6),
-        fetchRssSmart('economia', 6),
-        fetchRssSmart('cronaca', 6),
-        fetchRssSmart('esteri', 6),
-        fetchRssSmart('sport', 6),
-        fetchRssSmart('cultura', 6),
-        fetchRssSmart('scienza', 6),
-        fetchRssSmart('ambiente', 6),
-        fetchRssSmart('raiTop', 8),
-      ]);
-    snap.politica = politica;
-    snap.economia = economia;
-    snap.cronaca = cronaca;
-    snap.esteri = esteri;
-    snap.sport = sport;
-    snap.cultura = cultura;
-    snap.scienza = scienza;
-    snap.ambiente = ambiente;
-    snap.raiTop = raiTop;
+  // Wave 2a: Remaining direct CORS-open APIs in gentle batches of 3 (all Rai & Mediaset channels + European leagues + F1 + NBA!)
+  const remRai = RAI_CHANNELS.slice(3);
+  const remMs = MEDIASET_CHANNELS.slice(3);
+  const remLeagues = SOCCER_LEAGUES.filter((l) => !['ita.1', 'ita.2', 'uefa.champions'].includes(l.slug));
+  await Promise.all([
+    fetchF1StandingsDirect(),
+    fetchNbaStandingsDirect(),
+    (async () => {
+      for (let i = 0; i < remLeagues.length; i += 3) {
+        await Promise.all(remLeagues.slice(i, i + 3).map((l) => fetchSoccerStandingsDirect(l.slug)));
+      }
+    })(),
+    (async () => {
+      for (let i = 0; i < remRai.length; i += 3) {
+        await Promise.all(remRai.slice(i, i + 3).map((ch) => fetchRaiChannelScheduleDirect(ch.slug, ch.channelKey, ch.pageNumber, now)));
+        if (i + 3 < remRai.length) await new Promise((r) => window.setTimeout(r, 80));
+      }
+    })(),
+    (async () => {
+      for (let i = 0; i < remMs.length; i += 3) {
+        await Promise.all(remMs.slice(i, i + 3).map((ch) => fetchMediasetScheduleDirect(ch.callSign, ch.pageNumber, now)));
+        if (i + 3 < remMs.length) await new Promise((r) => window.setTimeout(r, 80));
+      }
+    })(),
+  ]);
+
+  if (onPartial) {
+    const mid = assemblePayload();
+    if (mid.pages.length > 0) onPartial(mid);
+  }
+
+  // Wave 2b: Remaining ANSA topic & regional RSS feeds
+  const remainingRss = [...CORE_RSS_FEEDS.filter((f) => f.key !== 'top' && f.key !== 'calcio'), ...REGIONAL_RSS_FEEDS];
+  if (isNative) {
+    // Native CapacitorHttp: direct XML in gentle batches of 4 so ANSA never throttles
+    for (let i = 0; i < remainingRss.length; i += 4) {
+      const batch = remainingRss.slice(i, i + 4);
+      await Promise.all(batch.map((f) => fetchRssSmart(f.key, f.url, f.source, f.limit ?? 6)));
+      if (onPartial && (i === 4 || i === 12)) {
+        const mid2 = assemblePayload();
+        if (mid2.pages.length > 0) onPartial(mid2);
+      }
+      if (i + 4 < remainingRss.length) {
+        await new Promise((resolve) => window.setTimeout(resolve, 60));
+      }
+    }
   } else {
-    // Browser/GitHub Pages: fetch remaining RSS feeds in small pairs to avoid rss2json HTTP 429 burst limits
-    const pairs: Array<Array<[FeedKey, number]>> = [
-      [['sport', 6], ['raiTop', 8]],
-      [['politica', 6], ['economia', 6]],
-      [['cronaca', 6], ['esteri', 6]],
-      [['cultura', 6], ['scienza', 6]],
-      [['ambiente', 6]],
-    ];
-    for (const pair of pairs) {
-      const results = await Promise.all(pair.map(([k, lim]) => fetchRssSmart(k, lim)));
-      pair.forEach(([k], idx) => {
-        if (k === 'sport') snap.sport = results[idx];
-        else if (k === 'raiTop') snap.raiTop = results[idx];
-        else if (k === 'politica') snap.politica = results[idx];
-        else if (k === 'economia') snap.economia = results[idx];
-        else if (k === 'cronaca') snap.cronaca = results[idx];
-        else if (k === 'esteri') snap.esteri = results[idx];
-        else if (k === 'cultura') snap.cultura = results[idx];
-        else if (k === 'scienza') snap.scienza = results[idx];
-        else if (k === 'ambiente') snap.ambiente = results[idx];
-      });
-      if (onPartial && (pair[0][0] === 'sport' || pair[0][0] === 'politica')) {
-        const midPayload = assemblePayload(snap);
-        if (midPayload.pages.length > 0) onPartial(midPayload);
+    // Web browser (GitHub Pages): gentle batches of 2 to respect rss2json free rate limits
+    for (let i = 0; i < remainingRss.length; i += 2) {
+      const batch = remainingRss.slice(i, i + 2);
+      await Promise.all(batch.map((f) => fetchRssSmart(f.key, f.url, f.source, f.limit ?? 6)));
+      if (onPartial && (i === 4 || i === 12)) {
+        const step = assemblePayload();
+        if (step.pages.length > 0) onPartial(step);
       }
     }
   }
 
-  return assemblePayload(snap);
+  return assemblePayload();
 }

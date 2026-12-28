@@ -15,8 +15,8 @@ const QUICK_PAGES = [
   { page: 100, label: 'Indice' },
   { page: 101, label: "Ultim'Ora" },
   { page: 203, label: 'Serie A' },
-  { page: 200, label: 'Sport' },
-  { page: 300, label: 'Borsa' },
+  { page: 500, label: 'Prog. TV' },
+  { page: 576, label: 'Oroscopo' },
   { page: 700, label: 'Meteo' },
 ];
 
