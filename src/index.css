@@ -136,11 +136,11 @@
 
 /* Safe area padding helpers for mobile notched devices */
 .pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.375rem);
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.5rem);
 }
 
 .pt-safe {
-  padding-top: max(env(safe-area-inset-top, 0px), 0.25rem);
+  padding-top: max(env(safe-area-inset-top, 0px), 0.35rem);
 }
 
 /* Crisp page switch transition */

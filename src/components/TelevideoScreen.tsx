@@ -430,7 +430,7 @@ export function TelevideoScreen({
       />
 
       {/* Compact Televideo Header (48px) */}
-      <header className="flex items-center justify-between gap-2 px-4 pt-safe h-[50px] shrink-0 border-b border-[var(--rtv-border)] bg-[var(--rtv-bg)]">
+      <header className="flex items-center justify-between gap-2 px-4 pt-safe min-h-[50px] py-1 shrink-0 border-b border-[var(--rtv-border)] bg-[var(--rtv-bg)]">
         <button
           type="button"
           onClick={() => onNavigate(100)}

@@ -28,6 +28,15 @@ Per generare anche un APK **release** firmato (e allegarlo automaticamente alle 
 - `ANDROID_KEY_ALIAS`
 - `ANDROID_KEY_PASSWORD`
 
+### Protezione barra di stato e tasti di navigazione Android
+
+Il workflow APK applica automaticamente le **safe area native Android** (compatibile con Android 7–16+, notch/foro fotocamera, barra gesti e barra a 3 pulsanti) così l'app non copre mai orario, percentuale batteria o pulsanti di navigazione:
+
+- `MainActivity.java`: gestisce `WindowInsetsCompat.Type.systemBars() | displayCutout()` con `ViewCompat.setOnApplyWindowInsetsListener` sul contenitore principale e sfondo scuro `#0B0D10` con icone di sistema chiare.
+- `values/styles.xml` e `values-v35/styles.xml`: `android:fitsSystemWindows="true"`, colori barre di sistema e `android:windowOptOutEdgeToEdgeEnforcement="true"` su API 35+.
+- `capacitor.config.json`: `StatusBar.overlaysWebView: false`, `backgroundColor: "#0b0d10"`, `style: "DARK"`.
+- Header superiore e dock inferiore CSS: altezze flessibili (`min-h-*`) con `pt-safe` / `pb-safe`.
+
 ## Dati in tempo reale su GitHub Pages e APK
 
 Quando l'app gira senza backend Node/Express (come su GitHub Pages o dentro l'APK Android), attiva automaticamente il recupero diretto dal client per **Open-Meteo**, **BCE Frankfurter**, **Serie A / Serie B / Champions League** e i feed RSS pubblici italiani, mantenendo l'aggiornamento automatico ogni 60 secondi.

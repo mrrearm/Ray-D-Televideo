@@ -784,7 +784,7 @@ export default function App() {
             aria-label="Navigazione Televideo"
             className={`${
               isFullscreen ? 'grid' : 'grid lg:hidden'
-            } grid-cols-5 items-center h-[58px] pb-safe shrink-0 border-t border-[var(--rtv-border)] bg-[var(--rtv-bg)]`}
+            } grid-cols-5 items-center min-h-[58px] pt-1 pb-safe shrink-0 border-t border-[var(--rtv-border)] bg-[var(--rtv-bg)]`}
           >
             <button
               type="button"
